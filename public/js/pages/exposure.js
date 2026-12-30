@@ -1,3 +1,4 @@
+import { chartLabel } from '../chart-labels.js';
 /* exposure.js — the control plane.
  *
  * Every other page in this app asks what the store holds. This one asks who
@@ -49,6 +50,7 @@ function listCard({ title, count, note: text, table, wide }) {
 }
 
 const GREY = 'var(--text-muted)';
+const typeLabels = value => value?.split(',').map(type => chartLabel(type.trim())).join('、') || '—';
 
 /* Bar lists are capped where a full list would run off the card; every cap is
  * stated on screen, because a silent cap reads as completeness. */
@@ -119,23 +121,23 @@ export async function render(root) {
 
   /* ================= 2. who subscribes, and on what schedule ================= */
 
+  const scheduleLabel = value => value === 'live' ? '实时更新' : chartLabel(value);
   const mtypes = [...new Set(consumers.matrix.map(r => r.source_type))];
-  const mscheds = [...new Set(consumers.matrix.map(r => r.schedule))];
+  const mscheds = [...new Set(consumers.matrix.map(r => scheduleLabel(r.schedule)))];
   root.appendChild(figure({
-    title: "平台中的每个订阅，按其阅读内容和频率",
+    title: '各类数据来源与订阅频率',
     wide: true,
     note:
-      `${full(consumers.listeners)} listener configurations across ${full(catalogue.views)} views. ` +
-      `"knowledgeGraph" is the personal graph itself; "biome" is the live event fabric the device publishes onto; ` +
-      `"view" means one derived view feeding another, which is how a fact reaches a consumer that never touched the ` +
-      `图。 “无”的时间表并不意味着禁用 - 它意味着“当上游告诉我重新计算时”。 ` +
-      `平台共注册${full(consumers.source_rows)}个不同来源。`,
+      `${full(catalogue.views)} 个视图共配置了 ${full(consumers.listeners)} 个订阅监听器，`
+      + `平台登记了 ${full(consumers.source_rows)} 个数据来源。`
+      + '订阅知识图谱会直接读取图谱，订阅 Biome 会读取设备事件流，订阅其他视图会接收其派生结果。'
+      + '未设定更新计划的订阅会在上游请求时重新计算。',
     chart: heatmap(
-      consumers.matrix.map(r => ({ row: r.source_type, col: r.schedule, value: r.listeners })),
-      mtypes, mscheds, { labelW: 160, unit: "听众" }),
+      consumers.matrix.map(r => ({ row: r.source_type, col: scheduleLabel(r.schedule), value: r.listeners })),
+      mtypes, mscheds, { labelW: 160, unit: '监听器' }),
     table: tableView(
-      ['reads', 'schedule', 'listeners', 'views'],
-      consumers.matrix.map(r => [r.source_type, r.schedule, full(r.listeners), full(r.views)])),
+      ['来源类型', '更新计划', '监听器', '视图'],
+      consumers.matrix.map(r => [chartLabel(r.source_type), scheduleLabel(r.schedule), full(r.listeners), full(r.views)])),
   }));
 
   /* ================= 3. what the subscribers asked for ================= */
@@ -207,18 +209,17 @@ export async function render(root) {
   }));
 
   root.appendChild(listCard({
-    title: "具体化谓词路径那些订阅名称",
-    count: `${full(consumers.watch.paths.length)} paths`,
+    title: '订阅声明的谓词路径',
+    count: `${full(consumers.watch.paths.length)} 条路径`,
     wide: true,
     note:
       `斜杠分隔的路径进入具体化语句：谓词、它打开的语句类以及 ` +
-      `刻面位于其内部。从左到右阅读，这些正是消费者想要的字段 - 在这里根据 ` +
-      `附带了本体，因此它们读作英语而不是标识符。`,
+      `附属字段位于语句内部。每条路径按顺序列出订阅读取的字段，右侧显示对应的中文名称。`,
     table: tableView(
-      ['path', "读作", "订阅视图"],
+      ['路径', '字段名称', '订阅视图'],
       consumers.watch.paths.map(p => [
         p.path,
-        p.segments.map(seg => seg.label).join(' › '),
+        p.segments.map(seg => chartLabel(seg.label)).join(' › '),
         p.views.join(', ')])),
   }));
 
@@ -401,7 +402,7 @@ export async function render(root) {
       label: r.table,
       value: r.rows,
       color: r.fts.length ? SERIES(0) : GREY,
-      meta: `${r.subjects} subject${s(r.subjects)} · ${r.file}`,
+      meta: `${r.subjects} 个主体 · ${r.file}`,
     })), { labelW: 250 }),
     table: tableView(
       ["投影台", 'file', 'rows', 'subjects', "全文索引", "索引行"],
@@ -420,17 +421,13 @@ export async function render(root) {
   const alwaysNever = alwaysRow ? alwaysRow.never : 0;
 
   root.appendChild(figure({
-    title: "每个订阅最后一次看到其源移动的时间",
-    note:
-      `${full(fired)} of the ${full(freshness.totals.states)} tracked subscriptions carry a real timestamp, spanning ` +
-      `${day((freshness.by_type.reduce((m, t) => (t.oldest && (!m || t.oldest < m) ? t.oldest : m), null)))} to ` +
-      `${day(freshness.capture)}. This is the last time the *source* changed, not the last time the view ran — the ` +
-      `平台还存储了一个runByTimestamp，但那是未来的SLA截止日期 ` +
-      `（${full(freshness.sla.pending)}订阅携带1个，最远到达${day(freshness.sla.furthest)}）， ` +
-      `因此这里永远不会将其绘制为运行时间。轴上不存在没有变动的月份，而不是 ` +
-      `绘制为零。`,
-    chart: columns(freshness.months.map(m => ({ label: m.month, value: m.listeners, sub: 'subscriptions' })),
-                   { labelEvery: 1 }),
+    title: '各订阅的数据来源何时更新？',
+    note: freshness.totals.states == null
+      ? '无法读取订阅状态，因此没有更新次数或时间数据。'
+      : `${full(freshness.totals.states)} 条订阅中，${full(fired)} 条记录了来源更新时间。`
+        + `${full(freshness.sla.pending)} 条订阅设置了处理期限，最晚为 ${day(freshness.sla.furthest)}。`
+        + '图表按来源更新时间统计。',
+    chart: columns(freshness.months.map(m => ({ label: m.month, value: m.listeners, sub: '订阅' }))),
     table: tableView(['month', "订阅"],
                      freshness.months.map(m => [m.month, full(m.listeners)])),
   }));
@@ -445,10 +442,10 @@ export async function render(root) {
       `真的从来没有见过他们动过。条形图显示受影响的${full(freshness.never.length)}视图数 ` +
       `很冷。`,
     chart: bars(freshness.never.map(r => ({
-      label: r.view_name, value: r.listeners, color: GREY, meta: r.source_types,
+      label: r.view_name, value: r.listeners, color: GREY, meta: typeLabels(r.source_types),
     })), { labelW: 250, unit: " 冷" }),
     table: tableView(['view', "订阅从未触发", "的源类型"],
-                     freshness.never.map(r => [r.view_name, full(r.listeners), r.source_types])),
+                     freshness.never.map(r => [r.view_name, full(r.listeners), typeLabels(r.source_types)])),
   }));
 
   const recentCross = freshness.recent.filter(r => r.from_paired_device).length;
@@ -465,8 +462,8 @@ export async function render(root) {
       `没有命名源的知识图行是对整个存储而不是一个流的订阅。`,
     table: tableView(
       ['view', 'reads', 'source', "最后搬家", 'from a paired device'],
-      freshness.recent.map(r => [r.view_name, r.source_type, r.source_ref, day(r.ts),
-                                 r.from_paired_device ? 'yes' : '—'])),
+      freshness.recent.map(r => [r.view_name, chartLabel(r.source_type), chartLabel(r.source_ref), day(r.ts),
+                                 r.from_paired_device ? '是' : '—'])),
   }));
 
   root.appendChild(h('hr', { class: 'rule' }));
@@ -520,10 +517,10 @@ export async function render(root) {
           `生存时间修剪器会留下相同的图片。`
         : `他们现在持有${full(cacheRows)}排${s(cacheRows)}。`),
     legend: legend(cache.zones.map((z, i) => ({
-      label: z.zone, color: z.zone === 'off-device cache' ? SERIES(0) : GREY,
+      label: chartLabel(z.zone), color: z.zone === 'off-device cache' ? SERIES(0) : GREY,
     })), 'rect'),
     chart: bars(cache.zones.map(z => ({
-      label: z.zone,
+      label: chartLabel(z.zone),
       value: z.bytes,
       color: z.zone === 'off-device cache' ? SERIES(0) : GREY,
       meta: ` ${full(z.objects)}b 树 ·${full(z.cells)}单元`,
@@ -531,7 +528,7 @@ export async function render(root) {
     table: tableView(
       ['b-tree', 'zone', 'bytes', 'cells', "4 KiB 块"],
       cache.forensics.filter(f => f.zone === 'off-device cache')
-        .map(f => [f.name, f.zone, bytes(f.bytes), full(f.cells), full(f.page_count)])),
+        .map(f => [f.name, chartLabel(f.zone), bytes(f.bytes), full(f.cells), full(f.page_count)])),
   }));
 
   if (cache.forensics_error) {
@@ -598,7 +595,7 @@ export async function render(root) {
       label: `${u.table}.${u.column}`,
       value: u.rows,
       color: u.shape === 'flag, never set' ? SERIES(0) : GREY,
-      meta: `${u.shape} · declared ${u.declared}`,
+      meta: `${chartLabel(u.shape)} · 声明类型 ${u.declared}`,
     })), { labelW: 300 }),
     legend: legend([
       { label: "是一个已声明的旗帜，从来不是真的", color: SERIES(0) },
@@ -606,7 +603,7 @@ export async function render(root) {
     ], 'rect'),
     table: tableView(
       ['store', 'table', 'column', "声明为", 'shape', "行覆盖"],
-      unset.map(u => [u.store, u.table, u.column, u.declared, u.shape, full(u.rows)])),
+      unset.map(u => [u.store, u.table, u.column, u.declared, chartLabel(u.shape), full(u.rows)])),
   }));
 
   /* --- 9d. the context machinery --- */
@@ -679,7 +676,7 @@ export async function render(root) {
           label: dn.domain,
           value: dn.keys,
           color: SERIES(i < 0 ? 0 : i),
-          meta: ` ${dn.shape}·${bytes(dn.value_bytes)}不透明值`,
+          meta: ` ${chartLabel(dn.shape)} · ${bytes(dn.value_bytes)}不透明值`,
         };
       }), { labelW: 320, unit: " 按键" }),
       table: tableView(

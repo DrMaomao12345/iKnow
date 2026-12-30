@@ -46,8 +46,8 @@ const COLOUR = {
 };
 const ROLE_WORD = {
   gone: "从当前图谱中消失",
-  touched: "直播，在撤回链接的末尾",
-  back: "现场图的其余部分",
+  touched: "仍有效，曾由撤回链接关联",
+  back: "当前图谱的其他实体",
 };
 const LINK_COLOUR = {
   gone: 'var(--status-critical)',
@@ -146,10 +146,9 @@ export function withdrawnGraph(wd, social, socialWhy) {
   };
 
   if (!wd.links.length) {
-    title.textContent = "无撤回行是链接";
+    title.textContent = '没有可绘制的已撤回链接';
     box.appendChild(h('div', { class: 'empty', text:
-      `存档包含${plural(c.rows, "撤回记录", "撤回行")}并且它们都不是链接 `
-      + "位于实时图形不再包含的两个实体之间，因此没有任何内容可以在其上绘制。" }));
+      `档案中有 ${full(num(c.rows))} 条撤回记录，目前没有可在这张图上绘制的链接。` }));
     return handle;
   }
 
@@ -157,14 +156,13 @@ export function withdrawnGraph(wd, social, socialWhy) {
   const edgeRows = num(c.link_rows) + num(c.binding_rows);
 
   title.textContent = social
-    ? ` ${plural(c.links, 'link', 'links')}图退了，超过了${full(M.back.length)}直播的`
-    : ` ${plural(c.links, 'link', 'links')}图撤了`;
+    ? `在 ${full(M.back.length)} 条当前有效链接上叠加显示 ${full(c.links)} 条已撤回链接`
+    : `显示 ${full(c.links)} 条已撤回链接`;
   box.appendChild(note(
-    `${full(edgeRows)} of the archive's ${full(c.rows)} rows were links, merged here into ${full(c.links)} lines, `
-    + `每对实体一个，而${full(c.facet_rows)}更限定这些链接。${full(c.gone_nodes)}的 `
-    + ` ${full(c.nodes)}实体在当前图谱中的任何位置都没有留下任何行。另一个 `
-    + ` ${full(c.attribute_rows)}行是属性（标题、时间、描述、句柄）并列在 `
-    + "节点。单击一个节点即可读取它。"));
+    `档案共有 ${full(c.rows)} 条记录，其中 ${full(edgeRows)} 条记录了链接。`
+    + `同一对实体的链接合并绘制，共画出 ${full(c.links)} 条线，另有 ${full(c.facet_rows)} 条记录补充了这些链接的细节。`
+    + `涉及的 ${full(c.nodes)} 个实体中，有 ${full(c.gone_nodes)} 个已从当前图谱消失。`
+    + `点击节点可查看与之相关的 ${full(c.attribute_rows)} 条属性记录，例如标题、时间和描述。`));
   if (!social) {
     box.appendChild(note(`无法读取当前图谱${socialWhy ? ' — ' + socialWhy : ''}，因此 `
       + "撤回链接是自己画的。"));
@@ -176,8 +174,8 @@ export function withdrawnGraph(wd, social, socialWhy) {
   if (nodeKey) box.appendChild(nodeKey);
   const linkKey = legend([
     { n: c.gone_links, label: "因实体消失而被撤回", color: LINK_COLOUR.gone },
-    { n: c.cut_links, label: "在两个活动实体之间撤回，虚线", color: LINK_COLOUR.cut },
-    { n: M.back.length, label: "现场", color: LINK_COLOUR.back },
+    { n: c.cut_links, label: "两个实体仍有效，链接已撤回（虚线）", color: LINK_COLOUR.cut },
+    { n: M.back.length, label: "当前有效链接", color: LINK_COLOUR.back },
   ].filter(x => num(x.n)).map(x => ({ label: `${x.label} · ${full(x.n)}`, color: x.color })), 'line');
   if (linkKey) box.appendChild(linkKey);
 
@@ -245,7 +243,7 @@ export function withdrawnGraph(wd, social, socialWhy) {
     const tags = h('div', { class: 'viz-legend' });
     tags.appendChild(h('span', {
       class: 'pill' + (node.role === 'gone' ? ' pill-critical' : ''),
-      text: node.role === 'back' ? "直播·无撤回记录触及它" : ROLE_WORD[node.role],
+      text: node.role === 'back' ? "当前有效·无撤回记录触及它" : ROLE_WORD[node.role],
     }));
     const cls = m.class || (node.meta && node.meta.class) || (node.kind === 'owner' ? 'you' : node.kind);
     if (cls) tags.appendChild(h('span', { class: 'pill', text: cls }));

@@ -13,6 +13,7 @@
  */
 
 import { api } from '../app.js';
+import { chartLabel } from '../chart-labels.js';
 import { h, figure, statTile, bars, lines, heatmap, stackedBar, hero,
          legend, tableView, compact, full, pct, SERIES } from '../viz.js';
 import { withdrawnGraph } from '../withdrawngraph.js';
@@ -46,8 +47,8 @@ const tableCard = (title, noteText, table, wide) => {
 };
 
 const s = n => (n === 1 ? '' : 's');
-const rowWord = n => (n === 1 ? 'row' : 'rows');
-const ent = n => (n === 1 ? 'entity' : 'entities');
+const rowWord = () => '条记录';
+const ent = () => '个实体';
 
 /** Bar labels are SVG text anchored at a fixed gutter: long ones would run off
  *  the left edge. Truncate for the mark only — the table carries the full value. */
@@ -112,20 +113,20 @@ export async function render(root) {
 
   root.appendChild(h('div', { class: 'grid' }, [graphSection(wdGot, socialGot)]));
 
-  const layerOf = k => (layers.find(l => l.layer === k) || {}).label || k;
+  const layerOf = k => chartLabel((layers.find(l => l.layer === k) || {}).label || k);
   /** Three predicates appear in both layers; a chart axis must not repeat a label. */
   const predName = p => (predicates.filter(q => q.label === p.label).length > 1
-    ? `${p.label} (${layerOf(p.layer)})` : p.label);
+    ? `${chartLabel(p.label)}（${layerOf(p.layer)}）` : chartLabel(p.label));
 
   /* ---- 1. the honest headline ---- */
 
   root.appendChild(hero({
     value: core.row_count,
-    label: `of the ${full(win.rows)} retained retraction ${rowWord(win.rows)} describe something that is gone from the live graph`,
+    label: `${full(win.rows)} 条撤回记录中，涉及已从当前图谱消失的内容`,
     detail: `另一个${full(fate.churn)}与实时行共享一个主题和一个字段； ` +
             ` ${full(fate.totals.reasserted)}中的那些也具有相同的值。这些看起来像是重写而不是 ` +
             `拆除。当前图谱中消失的内容位于${full(core.entities)}${ent(core.entities)}上， ` +
-            `${core.classes.map(c => `${full(c.entities)} typed ${c.label}`).join(', ')}.`,
+            `${core.classes.map(c => `${chartLabel(c.label)} ${full(c.entities)} 个`).join(', ')}.`,
   }));
 
   const tiles = h('div', { class: 'grid' });
@@ -134,7 +135,7 @@ export async function render(root) {
     tiles.appendChild(statTile({
       label: c.label,
       value: n,
-      sub: n === 0 ? `不是一排 —${c.note} ` : ` ${pct(n, win.rows)}存档·${c.note} `,
+      sub: n === 0 ? `暂无记录：${chartLabel(c.note)} ` : ` ${pct(n, win.rows)}存档·${chartLabel(c.note)} `,
     }));
   }
   root.appendChild(tiles);
@@ -142,7 +143,7 @@ export async function render(root) {
   root.appendChild(callout(
     "如何对每个过期行进行排序",
     `过期的行不一定是任何人删除的事实。每一项都根据当前图谱进行检查： ` +
-    ` ${full(fate.totals.reasserted)}有一个活动行具有相同的主题、字段和值； ` +
+    ` ${full(fate.totals.reasserted)}有一个当前有效记录具有相同的主题、字段和值； ` +
     ` ${full(fate.totals.superseded)}属于仍然有该字段的实体，具有不同的值； ` +
     ` ${full(fate.totals.withdrawn)}属于仍然存在但不再拥有该字段的实体；和 ` +
     ` ${full(fate.totals.vanished)}属于当前图谱中没有剩余行的对象 ` +
@@ -178,7 +179,7 @@ export async function render(root) {
     title: "“过期”原来是什么意思",
     wide: true,
     note: `所有${full(win.rows)}保留的行，根据它们从中撤回的活动层进行分类。 ` +
-          fate.classes.map(c => `${c.label}: ${c.note}`).join(' · ') + '.',
+          fate.classes.map(c => `${c.label}: ${chartLabel(c.note)}`).join(' · ') + '.',
     legend: legend(segs.map(x => ({ label: x.label, color: x.color })), 'rect'),
     chart: stackedBar(segs),
     table: tableView(
@@ -198,7 +199,7 @@ export async function render(root) {
     note: layers.map(l =>
       ` ${l.table}持有${full(l.rows)}${rowWord(l.rows)}超过${full(l.entities)}${ent(l.entities)}  ` +
       `和${full(l.predicates)}谓词${s(l.predicates)}（${full(l.statements)}具体化语句${s(l.statements)}， ` +
-      ` ${full(l.attributes)}普通属性${s(l.attributes)}），对抗${full(l.live_rows)}直播${rowWord(l.live_rows)} `)
+      ` ${full(l.attributes)}普通属性${s(l.attributes)}），对抗${full(l.live_rows)}当前有效${rowWord(l.live_rows)} `)
       .join('; ') + '. ' +
       (layers.every(l => !l.has_primary_key)
         ? "过期的表都没有声明主键——只有索引。这就是这里退出的结构性证明 " +
@@ -242,7 +243,7 @@ export async function render(root) {
     wide: true,
     note: `相同的${full(predicates.length)}谓词，按每行发生的情况划分。连续着色：较暗 ` +
           `is more rows. ${full(pureLoss.length)} of the ${full(predicates.length)} predicates ` +
-          `是纯粹的损失 - 其中每个过期的行都属于没有活动行的主题 - ` +
+          `是纯粹的损失 - 其中每个过期的行都属于没有当前有效记录的主题 - ` +
           ` ${full(mixed.length)}将流失与损失混合在一起，而${full(pureChurn.length)}则完全没有损失。 ` +
           (pureLoss.length
             ? `最大纯损耗：${pureLoss[0].label}、${full(pureLoss[0].rows)}、${rowWord(pureLoss[0].rows)}上 ` +
@@ -292,9 +293,9 @@ export async function render(root) {
   const goneColour = SERIES(0);
   const fateBars = [];
   for (const f of entity_fate) {
-    fateBars.push({ label: clip(`${f.label} · edited`, 30), value: f.survived, color: survivedColour,
+    fateBars.push({ label: clip(`${chartLabel(f.label)} · 已修改`, 30), value: f.survived, color: survivedColour,
                     meta: ` ${full(f.survived_rows)}缩回${rowWord(f.survived_rows)} ` });
-    fateBars.push({ label: clip(`${f.label} · gone`, 30), value: f.vanished, color: goneColour,
+    fateBars.push({ label: clip(`${chartLabel(f.label)} · 已消失`, 30), value: f.vanished, color: goneColour,
                     meta: ` ${full(f.vanished_rows)}缩回${rowWord(f.vanished_rows)} ` });
   }
 
@@ -302,7 +303,7 @@ export async function render(root) {
     title: "该实体在自己的撤回中幸存下来了吗？",
     note: "被撤回所触及的实体，取决于是否留下任何东西。 " +
       entity_fate.map(f =>
-        `${full(f.entities)} ${f.label}: ${full(f.survived)} still live, ${full(f.vanished)} gone`).join(' · ') + '. ' +
+        `${chartLabel(f.label)}共 ${full(f.entities)} 个，仍存在 ${full(f.survived)} 个，消失 ${full(f.vanished)} 个`).join(' · ') + '. ' +
       `消失的人占${full(core.row_count)}${rowWord(core.row_count)}不再出现在 ` +
       `实时图。其中一些信息可能仍在其他数据库中，例如日历。`,
     legend: legend([
@@ -312,36 +313,33 @@ export async function render(root) {
     chart: bars(fateBars, { labelW: 210, rowH: 32 }),
     table: tableView(
       ['layer', "实体", "还活着", 'gone', "行", "消失实体上的行"],
-      entity_fate.map(f => [f.label, full(f.entities), full(f.survived), full(f.vanished),
+      entity_fate.map(f => [chartLabel(f.label), full(f.entities), full(f.survived), full(f.vanished),
                             full(f.survived_rows), full(f.vanished_rows)])),
   }));
 
   /* ---- 8. what each row still carries ---- */
 
-  const confSummary = carried.confidence_values.map(v => full(v)).join(' and ');
+  const confSummary = carried.confidence_values.map(full).join('、') || '无';
+  const maxConfidence = carried.live_confidence_max;
+  const confidenceNote = maxConfidence == null
+    ? '当前图谱没有可用的置信度上限。'
+    : `当前图谱有 ${full(carried.live_confidence_values)} 个不同的置信度值，最高为 ${maxConfidence.toFixed(2)}。`;
   root.appendChild(figure({
-    title: carried.zero_confidence_rows === 0 && carried.empty_provenance_rows === 0
-      ? "每一个过期的行都保留其信心和来源"
-      : "过期的行仍然携带什么",
-    note: `${full(carried.zero_confidence_rows)} of ${full(win.rows)} ${rowWord(win.rows)} had their confidence cleared on ` +
-          `撤回，${full(carried.empty_provenance_rows)}失去来源； ` +
-          ` ${full(carried.source_records)}不同的源记录仍然在这些行上命名。 ` +
-          `此处保留的分数仅采用${full(carried.confidence_values.length)}值 ` +
-          `(${confSummary}), and ${full(carried.mixed_confidence_sources)} of the ${full(carried.sources.length)} ingest ` +
-          `来源包含${carried.sources.length === 1 ? 'ies' : 'y'}不止一个。活层携带 ` +
-          ` ${full(carried.live_confidence_values)}不同值，其中最高的 ` +
-          `${carried.live_confidence_max.toFixed(2)}. ` +
-          `当过期行与活动行匹配时，两个置信度不同 ` +
-          `${full(carried.confidence_drift_rows)} ${rowWord(carried.confidence_drift_rows)}.`,
+    title: '撤回记录保留的置信度和来源',
+    note: `在 ${full(win.rows)} 条撤回记录中，${full(carried.zero_confidence_rows)} 条的置信度为零，`
+      + `${full(carried.empty_provenance_rows)} 条没有来源标记。档案中的置信度值：${confSummary}。`
+      + `${full(carried.sources.length)} 种采集来源中，有 ${full(carried.mixed_confidence_sources)} 种包含多个置信度值。`
+      + confidenceNote
+      + `与当前图谱匹配的记录中，有 ${full(carried.confidence_drift_rows)} 条的置信度发生变化。`,
     chart: bars(carried.sources.map(x => ({
       label: x.label, value: x.rows,
-      meta: `${full(x.entities)} ${ent(x.entities)} · confidence ` +
+      meta: `${full(x.entities)} ${ent(x.entities)} · 置信度 ` +
             carried.cells.filter(c => c.row === x.label).map(c => c.col).join(', '),
     })), { labelW: 190 }),
     table: tableView(
       ["摄取源", "源位掩码", 'rows', 'entities', "置信值"],
       carried.sources.map(x => [
-        x.label, String(x.mask), full(x.rows), full(x.entities),
+        chartLabel(x.label), String(x.mask), full(x.rows), full(x.entities),
         carried.cells.filter(c => c.row === x.label).map(c => `${c.col} (${full(c.value)})`).join(', '),
       ])),
   }));
@@ -352,9 +350,9 @@ export async function render(root) {
   const missingNs = sameas.live_namespaces.filter(n => !retractedNs.includes(n.ns));
 
   root.appendChild(figure({
-    title: `缩回的“${sameas.label}”链接`,
+    title: `缩回的“${chartLabel(sameas.label)}”链接`,
     wide: true,
-    note: ` ${full(sameas.rows)}撤回${rowWord(sameas.rows)}上的${sameas.predicate}“${sameas.label}”， ` +
+    note: ` ${full(sameas.rows)}撤回${rowWord(sameas.rows)}上的${sameas.predicate}“${chartLabel(sameas.label)}”， ` +
           `谓词。它们涵盖了${full(sameas.tokens)}不同的 ` +
           `记录${s(sameas.tokens)}穿过${full(sameas.entities)}${ent(sameas.entities)}。 ` +
           `按命名空间：${sameas.namespaces.map(n => `${n.ns}: ${full(n.rows)}`).join(', ')}； ` +
@@ -375,7 +373,7 @@ export async function render(root) {
     ], 'rect'),
     table: tableView(
       ["记录指向的链接", 'namespace', "叫什么名字", "实体未绑定",
-       "那些，消失了", "实体种", "仍与任何直播绑定"],
+       "那些，消失了", "实体种", "仍与任何当前有效绑定"],
       sameas.bindings.map(b => [
         b.record || b.token, b.ns, b.ns_note, full(b.unbound), full(b.vanished),
         b.classes.join(', ') || '—', full(b.live_bindings),
@@ -401,7 +399,7 @@ export async function render(root) {
   root.appendChild(tableCard(
     "已经消失的实体，以及关于它们的所有内容仍然可读",
     ` ${full(core.entities)}${ent(core.entities)}在任何活动层中都没有剩余行： ` +
-    `${core.classes.map(c => `${full(c.entities)} typed ${c.label}`).join(', ')}. ` +
+    `${core.classes.map(c => `${chartLabel(c.label)} ${full(c.entities)} 个`).join(', ')}. ` +
     `它们之间持有${full(core.row_count)}${rowWord(core.row_count)}，其中${full(core.named)}带有名称或 ` +
     `标题，${full(core.attendee_links)}命名参与者，${full(core.descriptions)}保留自由文本， ` +
     ` ${full(core.urls)}持有会议链接，${full(core.dial_ins)}持有拨入号码及其密码。 ` +
