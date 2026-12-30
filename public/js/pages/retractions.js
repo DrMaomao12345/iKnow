@@ -21,11 +21,9 @@ export const meta = {
   id: 'retractions',
   nav: "撤回档案",
   group: "系统记录",
-  kicker: "保留回缩",
-  title: "当图撤回事实时，该行不会被删除 - 它会移动到没有主键的表，直到修剪将其删除",
-  blurb: 'When the graph stops asserting a fact, it moves the row to an expired table, with the confidence and ' +
-         "来源。行会留在那里，直到修剪将它们移除。此页面根据实时图表对它们进行排序 " +
-         "仍然成立。",
+  kicker: "历史记录",
+  title: "系统撤回一条记录后，它会去哪儿？",
+  blurb: "图谱把不再有效的陈述移入过期表，保留其置信度和来源，直到系统清理这些历史记录。",
 };
 
 /* ---------- local helpers ---------- */
@@ -76,7 +74,7 @@ function graphSection(wdGot, socialGot) {
     const why = wdGot.status === 'fulfilled' ? "图形存储不存在"
       : String((wdGot.reason && wdGot.reason.message) || wdGot.reason);
     return tableCard("撤回的链接，绘制", null,
-      h('div', { class: 'empty', text: `They could not be read on this device — ${why}.` }), true);
+      h('div', { class: 'empty', text: `无法在此设备上读取它们 -${why}。` }), true);
   }
   const social = socialGot.status === 'fulfilled' && socialGot.value.available !== false
     ? socialGot.value : null;
@@ -126,7 +124,7 @@ export async function render(root) {
     label: `of the ${full(win.rows)} retained retraction ${rowWord(win.rows)} describe something that is gone from the live graph`,
     detail: `另一个${full(fate.churn)}与实时行共享一个主题和一个字段； ` +
             ` ${full(fate.totals.reasserted)}中的那些也具有相同的值。这些看起来像是重写而不是 ` +
-            `拆除。实时图表中消失的内容位于${full(core.entities)}${ent(core.entities)}上， ` +
+            `拆除。当前图谱中消失的内容位于${full(core.entities)}${ent(core.entities)}上， ` +
             `${core.classes.map(c => `${full(c.entities)} typed ${c.label}`).join(', ')}.`,
   }));
 
@@ -143,11 +141,11 @@ export async function render(root) {
 
   root.appendChild(callout(
     "如何对每个过期行进行排序",
-    `过期的行不一定是任何人删除的事实。每一项都根据实时图表进行检查： ` +
+    `过期的行不一定是任何人删除的事实。每一项都根据当前图谱进行检查： ` +
     ` ${full(fate.totals.reasserted)}有一个活动行具有相同的主题、字段和值； ` +
     ` ${full(fate.totals.superseded)}属于仍然有该字段的实体，具有不同的值； ` +
     ` ${full(fate.totals.withdrawn)}属于仍然存在但不再拥有该字段的实体；和 ` +
-    ` ${full(fate.totals.vanished)}属于实时图表中没有剩余行的对象 ` +
+    ` ${full(fate.totals.vanished)}属于当前图谱中没有剩余行的对象 ` +
     `（总计${pct(fate.totals.vanished, win.rows)}）。`,
     'warning'));
 
@@ -159,7 +157,7 @@ export async function render(root) {
                          b.layers.map(layerOf).join(', ')]));
 
   root.appendChild(tableCard(
-    'The archive is a window, not a history',
+    "档案是一个窗口，而不是历史",
     ` ${win.prune_key}读取${stamp(win.prune)}。现存最早的撤回是这样写的 ` +
     ` ${full(win.gap_hours)}几个小时后，在${stamp(win.first)}——在修剪被丢弃之前，所有东西都被收回了，并且 ` +
     `此页面上没有任何内容可以说明这一点。整个档案跨越${full(win.span_hours)}小时并准确抵达 ` +
@@ -306,14 +304,14 @@ export async function render(root) {
       entity_fate.map(f =>
         `${full(f.entities)} ${f.label}: ${full(f.survived)} still live, ${full(f.vanished)} gone`).join(' · ') + '. ' +
       `消失的人占${full(core.row_count)}${rowWord(core.row_count)}不再出现在 ` +
-      `实时图。其中一些信息可能仍在其他商店中，例如日历。`,
+      `实时图。其中一些信息可能仍在其他数据库中，例如日历。`,
     legend: legend([
       { label: "实体仍然存在", color: survivedColour },
-      { label: 'entity gone from the live graph', color: goneColour },
+      { label: "实体从当前图谱中消失", color: goneColour },
     ], 'rect'),
     chart: bars(fateBars, { labelW: 210, rowH: 32 }),
     table: tableView(
-      ['layer', "实体", 'still live', 'gone', "行", "消失实体上的行"],
+      ['layer', "实体", "还活着", 'gone', "行", "消失实体上的行"],
       entity_fate.map(f => [f.label, full(f.entities), full(f.survived), full(f.vanished),
                             full(f.survived_rows), full(f.vanished_rows)])),
   }));
@@ -324,11 +322,11 @@ export async function render(root) {
   root.appendChild(figure({
     title: carried.zero_confidence_rows === 0 && carried.empty_provenance_rows === 0
       ? "每一个过期的行都保留其信心和来源"
-      : 'What the expired rows still carry',
+      : "过期的行仍然携带什么",
     note: `${full(carried.zero_confidence_rows)} of ${full(win.rows)} ${rowWord(win.rows)} had their confidence cleared on ` +
           `撤回，${full(carried.empty_provenance_rows)}失去来源； ` +
           ` ${full(carried.source_records)}不同的源记录仍然在这些行上命名。 ` +
-          `The kept score takes only ${full(carried.confidence_values.length)} values here ` +
+          `此处保留的分数仅采用${full(carried.confidence_values.length)}值 ` +
           `(${confSummary}), and ${full(carried.mixed_confidence_sources)} of the ${full(carried.sources.length)} ingest ` +
           `来源包含${carried.sources.length === 1 ? 'ies' : 'y'}不止一个。活层携带 ` +
           ` ${full(carried.live_confidence_values)}不同值，其中最高的 ` +
@@ -356,7 +354,7 @@ export async function render(root) {
   root.appendChild(figure({
     title: `缩回的“${sameas.label}”链接`,
     wide: true,
-    note: `${full(sameas.rows)} withdrawn ${rowWord(sameas.rows)} on ${sameas.predicate} "${sameas.label}", the ` +
+    note: ` ${full(sameas.rows)}撤回${rowWord(sameas.rows)}上的${sameas.predicate}“${sameas.label}”， ` +
           `谓词。它们涵盖了${full(sameas.tokens)}不同的 ` +
           `记录${s(sameas.tokens)}穿过${full(sameas.entities)}${ent(sameas.entities)}。 ` +
           `按命名空间：${sameas.namespaces.map(n => `${n.ns}: ${full(n.rows)}`).join(', ')}； ` +
@@ -364,7 +362,7 @@ export async function render(root) {
           (missingNs.length
             ? `, and none at ${missingNs.map(n => n.ns).join(', ')}, all of which the live layers do use for this same predicate.`
             : '.') +
-          ` Each bar is one record; its height is the number of entities the graph unbound from it in the same write.`,
+          ` 每条为一条记录；它的高度是图在同一写入中与其解除绑定的实体的数量。`,
     chart: bars(sameas.bindings.map(b => ({
       label: clip(b.record || b.token),
       value: b.unbound,
@@ -372,7 +370,7 @@ export async function render(root) {
       meta: `${b.ns} · ${full(b.vanished)} of ${full(b.unbound)} gone entirely`,
     })), { labelW: 230, rowH: 26 }),
     legend: legend([
-      { label: "每个未绑定的实体都从实时图表中消失", color: SERIES(0) },
+      { label: "每个未绑定的实体都从当前图谱中消失", color: SERIES(0) },
       { label: "至少有一个未绑定实体幸存", color: 'var(--text-muted)' },
     ], 'rect'),
     table: tableView(
@@ -411,7 +409,7 @@ export async function render(root) {
     `实时图中的命名实体。该表中的每一行都已列出 - 没有任何上限。`,
     tableView(
       ['layer', 'kind', "姓名或头衔", 'scheduled', "缩回行", 'predicates',
-       'participants', 'descriptions', 'links', 'dial-ins', "邮件手柄"],
+       'participants', 'descriptions', 'links', 'dial-ins', "邮件通信标识符"],
       gone.map(e => [
         layerOf(e.layer), e.class_label || 'untyped', e.name || "撤回行上无名称",
         e.month || '—', full(e.rows), full(e.predicates), full(e.attendees),
@@ -425,10 +423,10 @@ export async function render(root) {
     `表示所有已删除的内容仍然在此文件中：${full(win.gap_hours)}在最旧的行留下之前几个小时，a ` +
     `修剪丢弃了之前的所有内容，而剩下的${pct(fate.churn, win.rows)}共享一个主题和一个 ` +
     `场上有活排。图表撤回的内容及其置信度和来源将被保留，直到下一次修剪。 ` +
-    `现在包括不再出现在实时图表中的${full(core.entities)}实体。`,
+    `现在包括不再出现在当前图谱中的${full(core.entities)}实体。`,
     'warning'));
 
   root.appendChild(h('p', { class: 'card-note', text:
-    `Every figure on this page is computed from ${layers.map(l => l.table).join(' and ')} at request time and checked ` +
+    `本页上的每个数字都是在请求时根据${layers.map(l => l.table).join(' and ')}计算并检查的 ` +
     `对阵${layers.map(l => l.live_table).join(' and ')}。` }));
 }

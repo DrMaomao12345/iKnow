@@ -115,7 +115,7 @@ def discover_routes():
         try:
             m = importlib.import_module(f"api.{mod.name}")
         except Exception:
-            print(f"  ! api/{mod.name}.py failed to import:", file=sys.stderr)
+            print(f"  无法加载 api/{mod.name}.py：", file=sys.stderr)
             traceback.print_exc()
             continue
         for path, handler in getattr(m, "ROUTES", {}).items():
@@ -138,7 +138,7 @@ def _redacted_error(error):
     try:
         return redact.scrub(error)
     except Exception:
-        return {"error": error["error"], "detail": "withheld while redaction is on"}
+        return {"error": error["error"], "detail": "已隐藏详细信息，避免泄露个人数据"}
 
 
 # ---------- the token ----------
@@ -278,9 +278,9 @@ class Handler(BaseHTTPRequestHandler):
         extra = {"WWW-Authenticate": "Bearer"}
         if path.startswith("/api/"):
             return self._send(401, json.dumps({
-                "error": "no token",
-                "detail": "open the link server.py printed when it started, "
-                          "or send its token as 'Authorization: Bearer <token>'",
+                "error": "缺少访问令牌",
+                "detail": "请打开 server.py 启动时显示的链接，"
+                          "或在请求头中发送 Authorization: Bearer <token>。",
             }), "application/json; charset=utf-8", extra)
         return self._send(401, LOCKED, "text/html; charset=utf-8", extra, csp=LOCKED_CSP)
 
@@ -314,7 +314,7 @@ class Handler(BaseHTTPRequestHandler):
         # endpoints exist.
         if self.headers.get("Host", "").lower() not in HOSTS:
             port = self.server.server_address[1]
-            return self._send(403, f"iKnow answers only at http://127.0.0.1:{port}/\n",
+            return self._send(403, f"请通过 http://127.0.0.1:{port}/ 访问 iKnow。\n",
                               "text/plain; charset=utf-8")
         offered = query.pop("token", [None])[0]
         if not self._has_token(offered):
@@ -325,7 +325,7 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/"):
             handler = ROUTES.get(path)
             if handler is None:
-                return self._send(404, json.dumps({"error": "no such endpoint", "path": path}),
+                return self._send(404, json.dumps({"error": "接口不存在", "path": path}),
                                   "application/json; charset=utf-8")
             params = {k: v[0] for k, v in query.items()}
             # The sidebar's redaction switch. It comes off before the handler
@@ -341,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
                     payload = redact.scrub(payload)
             except Exception as exc:
                 traceback.print_exc()
-                error = {"error": type(exc).__name__, "detail": str(exc)[:400]}
+                error = {"error": type(exc).__name__, "detail": db.diagnostic(str(exc)[:400])}
                 if redacting:
                     error = _redacted_error(error)
                 missing = db.gaps()
@@ -372,9 +372,9 @@ class Handler(BaseHTTPRequestHandler):
         rel = "index.html" if path in ("/", "") else path.lstrip("/")
         target = os.path.normpath(os.path.join(PUBLIC, rel))
         if not target.startswith(PUBLIC + os.sep) and target != PUBLIC:
-            return self._send(403, "forbidden", "text/plain; charset=utf-8")
+            return self._send(403, "禁止访问", "text/plain; charset=utf-8")
         if not os.path.isfile(target):
-            return self._send(404, "not found", "text/plain; charset=utf-8")
+            return self._send(404, "找不到文件", "text/plain; charset=utf-8")
         with open(target, "rb") as fh:
             body = fh.read()
         ctype = TYPES.get(os.path.splitext(target)[1], "application/octet-stream")
@@ -438,8 +438,8 @@ def preflight():
 
     ok, denied = True, False
 
-    checks = [("graph", db.GRAPH_DIR, True),
-              ("ontology", db.ONTOLOGY_DIR, True),
+    checks = [("知识图谱", db.GRAPH_DIR, True),
+              ("本体定义", db.ONTOLOGY_DIR, True),
               ("graph.db", db.resolve("graph/graph.db"), True)]
     if db.live():
         checks += [(name, db.resolve("sources/" + name), False)
@@ -447,16 +447,16 @@ def preflight():
         # The rendered previews Photos keeps beside its database; the face
         # drawer serves them. Optional: the page says what is missing if not.
         library = os.path.dirname(os.path.dirname(db.resolve("sources/Photos.sqlite")))
-        checks += [("Photos previews", os.path.join(library, "resources", "derivatives"), False)]
+        checks += [("照片预览", os.path.join(library, "resources", "derivatives"), False)]
         books = db.address_books()
-        checks += [("Contacts", db.resolve(books[0][1]) if books else
+        checks += [("通讯录", db.resolve(books[0][1]) if books else
                     os.path.expanduser(db.LIVE_ADDRESS_BOOKS), False)]
     else:
-        checks += [("sources", db.SOURCES_DIR, False)]
+        checks += [("来源数据库", db.SOURCES_DIR, False)]
 
     for label, path, required in checks:
         state, detail = _probe(path)
-        mark = {"ok": "ok  ", "absent": "MISS", "denied": "DENY", "error": "ERR "}[state]
+        mark = {"ok": "正常", "absent": "缺失", "denied": "拒绝", "error": "错误"}[state]
         print(f"  {mark} {label:14s} {path}")
         if state == "denied":
             denied = True
@@ -464,7 +464,7 @@ def preflight():
             if required:
                 ok = False
             elif state == "error":
-                print(f"       {detail}")
+                print(f"       {db.diagnostic(detail)}")
 
     # The table above went to stdout, which is block-buffered when this is not a
     # terminal; the advice below goes to stderr, which is not. Without the flush
@@ -494,11 +494,11 @@ def _more_files(want=4096):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--port", type=int, default=8765)
+    ap = argparse.ArgumentParser(description="iKnow · Apple 个人知识图谱本地查看器")
+    ap.add_argument("--port", type=int, default=8765, help="本机监听端口，默认为 8765")
     ap.add_argument("--bundle", nargs="?", const=os.path.dirname(HERE), metavar="DIR",
-                    help="read an extracted copy (DIR/graph, DIR/ontology, DIR/sources) "
-                         "instead of the live stores; defaults to the repo this lives in")
+                    help="读取已提取的数据副本（DIR/graph、DIR/ontology、DIR/sources），"
+                         "省略目录时使用项目所在目录。")
     ap.add_argument("--graph", help="包含 graph.db 和相关数据库的目录")
     ap.add_argument("--ontology", help="包含 predicate.json 和 class.json 的目录")
     ap.add_argument("--sources", help="包含 chat.db、Photos.sqlite 和 Calendar.sqlitedb 的目录")

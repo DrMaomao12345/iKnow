@@ -16,14 +16,11 @@ import { h, figure, statTile, bars, columns, heatmap, stackedBar, hero, legend,
 
 export const meta = {
   id: 'exposure',
-  nav: "还有谁读它",
+  nav: "数据访问",
   group: "工作原理",
-  kicker: "控制平面",
-  title: '"It is on my device" is not the same as "only I can see it": this graph is read by a fleet of separate views, copied into other files, and some of the views around it are fed by your other devices',
-  blurb: "个人图是第一份，不是唯一一份。此页面映射了具有长期地位的派生视图 " +
-         "的订阅，它们在其他子系统中命名的地址，保存着的投影表 " +
-         "同样的事实，从您的其他设备到达的流，以及设置的部分 " +
-         "却是空的。",
+  kicker: "数据流向",
+  title: "哪些组件会读取这张图谱？",
+  blurb: "这里列出订阅图谱的数据视图、写入其他文件的副本，以及来自其他设备的数据流。",
 };
 
 /* ---------- local helpers ---------- */
@@ -77,7 +74,7 @@ export async function render(root) {
       ` ${full(consumers.primary_readers)}视图读取一些主要来源 - 图表、传送的世界知识或 ` +
       `摄取流 —${full(consumers.derived_only)}更多仅由其他视图的输出提供，并且 ` +
       ` ${full(consumers.no_listeners)}声明根本不认购。 ` +
-      `Each subscription lists the entity classes and fields it watches; some name none and watch everything.`,
+      `每个订阅都会列出它所关注的实体类和字段；有些人什么也不说，却观察一切。`,
   }));
 
   const tiles = h('div', { class: 'grid' });
@@ -85,24 +82,24 @@ export async function render(root) {
     label: "视图",
     value: catalogue.views,
     sub: ` ${full(catalogue.shipped)}查看配置船；${full(catalogue.shipped_unused)}他们中从来没有 ` +
-         `已实例化，${full(catalogue.compiled_in.length)}实时视图捆绑包中没有配置文件`,
+         `已实例化，${full(catalogue.compiled_in.length)}实时视图数据副本中没有配置文件`,
   }));
   tiles.appendChild(statTile({
-    label: 'standing subscriptions',
+    label: "长期订阅",
     value: consumers.listeners,
-    sub: `${full(consumers.by_type.reduce((n, t) => n + (t.live || 0), 0))} of them fire live; ` +
-         `${full(freshness.totals.states)} subscription states are tracked`,
+    sub: ` ${full(consumers.by_type.reduce((n, t) => n + (t.live || 0), 0))}开火； ` +
+         ` ${full(freshness.totals.states)}订阅状态`,
   }));
   tiles.appendChild(statTile({
     label: "数据库",
     value: outputs.local,
     sub: ` ${bytes(outputs.local_bytes)}的派生副本，跨越 ` +
-         `${full(outputs.distinct_tables)} distinct table name${s(outputs.distinct_tables)}`,
+         ` ${full(outputs.distinct_tables)}不同的表名称${s(outputs.distinct_tables)} `,
   }));
   tiles.appendChild(statTile({
     label: "目标地址",
     value: targets.databases.length,
-    sub: `按${full(targets.rows.length)}视图命名； iKnow 读取的商店中没有他们的文件`,
+    sub: `按${full(targets.rows.length)}视图命名； iKnow 读取的数据库中没有他们的文件`,
   }));
   tiles.appendChild(statTile({
     label: "视图将增量发布到流结构上",
@@ -125,7 +122,7 @@ export async function render(root) {
   const mtypes = [...new Set(consumers.matrix.map(r => r.source_type))];
   const mscheds = [...new Set(consumers.matrix.map(r => r.schedule))];
   root.appendChild(figure({
-    title: 'Every subscription in the platform, by what it reads and how often',
+    title: "平台中的每个订阅，按其阅读内容和频率",
     wide: true,
     note:
       `${full(consumers.listeners)} listener configurations across ${full(catalogue.views)} views. ` +
@@ -149,16 +146,16 @@ export async function render(root) {
   root.appendChild(figure({
     title: "订阅者实际要求了解的内容",
     note:
-      `${full(consumers.kg_views)}个人图订阅者不会阅读整个商店：每个人都声明 ` +
+      `${full(consumers.kg_views)}个人图订阅者不会阅读整个数据库：每个人都声明 ` +
       `实体类和它想要的谓词路径。汇集起来，他们命名为${full(consumers.predicates.length)}不同 ` +
-      `谓词。条形图显示实时图表当前为每个三元组保留了多少个 - ` +
+      `谓词。条形图显示当前图谱当前为每个三元组保留了多少个 - ` +
       (watched.length > WATCH_CAP ? `the ${full(WATCH_CAP)} largest of the ${full(watched.length)} that carry any data at all. ` : '') +
       `这里的谓词是关于一个人的声明：名称、地址方面、句柄、照片簇绑定。 ` +
       `将鼠标悬停在一个栏上以显示订阅它的消费者。`,
     chart: bars(watchShown.map(p => ({
       label: p.label,
       value: p.triples,
-      meta: `${p.predicate} · ${p.n_views} subscribing view${s(p.n_views)}`,
+      meta: ` ${p.predicate}·${p.n_views}订阅视图${s(p.n_views)} `,
     })), { labelW: 200 }),
     table: tableView(
       ['predicate', 'id', "三倍", "订阅视图", "哪些意见"],
@@ -169,7 +166,7 @@ export async function render(root) {
   const darkArchived = dark.filter(p => p.archived > 0).length;
   if (dark.length) {
     root.appendChild(figure({
-      title: 'Subscribed fields with no rows in the live graph',
+      title: "当前图谱中没有行的订阅字段",
       note:
         `${full(dark.length)} of the ${full(consumers.predicates.length)} subscribed fields have no rows in the live ` +
         `graph` +
@@ -196,7 +193,7 @@ export async function render(root) {
     note:
       `个人图表上每个常设订阅一行。 “Stores”表示它关注的是哪些层——人 ` +
       `图表、日历图表或两者。没有命名类和谓词的订阅并不是最窄的 ` +
-      `consumer but the widest: it sees everything. ` +
+      `消费者却是最广泛的：它看到一切。 ` +
       (unfiltered
         ? ` ${full(unfiltered)}声明${unfiltered === 1 ? 's' : ''}根本没有滤波器。`
         : "其中每一项都声明至少一个过滤器。"),
@@ -233,7 +230,7 @@ export async function render(root) {
     title: "命名另一个子系统中目标的视图",
     note:
       ` ${full(targets.rows.length)}视图声明一个目标 - 另一个子系统中的“Database.View”地址。 ` +
-      `按数据库分组，即${full(targets.databases.length)}地址，iKnow 商店中没有文件 ` +
+      `按数据库分组，即${full(targets.databases.length)}地址，iKnow 数据库中没有文件 ` +
       `读取。目标的含义没有记录：对于某些视图，这是它们在另一个视图上构建索引的地方 ` +
       `子系统的流，因此目标不会显示数据离开图形。`,
     chart: bars(targets.databases.map(t => ({
@@ -249,11 +246,11 @@ export async function render(root) {
     label: r.name,
     value: r.rows_now || 0,
     color: r.local_file ? SERIES(0) : GREY,
-    meta: r.local_file ? (r.whole_file ? 'rows across its whole artifact file' : "行")
-                       : "在 iKnow 读取的商店中没有它的文件",
+    meta: r.local_file ? (r.whole_file ? "行遍布其整个工件文件" : "行")
+                       : "在 iKnow 读取的数据库中没有它的文件",
   }));
   root.appendChild(figure({
-    title: 'The views that publish deltas onto the stream fabric',
+    title: "将增量发布到流结构的视图",
     wide: true,
     note:
       `${full(streams.length)} of the ${full(catalogue.views)} views set writeToStream, which by its name sends their ` +
@@ -262,7 +259,7 @@ export async function render(root) {
       `在这些存储中的任何位置都可以识别 - 但扇出是在这里声明的，而不是推断的。`,
     legend: legend([
       { label: "写入 iKnow 读取的文件", color: SERIES(0) },
-      { label: "商店中没有文件 iKnow 读取", color: GREY },
+      { label: "数据库中没有文件 iKnow 读取", color: GREY },
     ], 'rect'),
     chart: bars(streamRows, { labelW: 230 }),
     table: tableView(
@@ -280,10 +277,10 @@ export async function render(root) {
     title: "Biome 摄取 - 以及从其他硬件到达的流",
     wide: true,
     note:
-      `${full(biome.streams.length)} distinct ingestion streams feed this platform. ` +
+      ` ${full(biome.streams.length)}不同的摄取流为该平台提供数据。 ` +
       ` ${full(biome.cross_streams)}注册两次：一次在本地注册，一次为每个配对设备注册一次，其中 ` +
       `设备标识作为源标识符的后缀携带。计算这些后缀给出 ` +
-      `${full(biome.devices)} distinct device${s(biome.devices)} paired with this Mac whose activity reaches the views ` +
+      ` ${full(biome.devices)}与此 Mac 配对且其活动到达视图的不同设备${s(biome.devices)} ` +
       `。该图本身没有记录来源设备。 ` +
       `跨设备订阅声明 exceptLocal` +
       (pollSchedules.length ? ` 并按${pollSchedules.join(' / ')}时间表进行轮询` : '') +
@@ -302,7 +299,7 @@ export async function render(root) {
         : "仅限本地注册",
     })), { labelW: 260, unit: " 注册" }),
     table: tableView(
-      ['stream', 'local registrations', "看到的", "设备", "最后搬家"],
+      ['stream', "本地注册", "看到的", "设备", "最后搬家"],
       biome.streams.map(r => [r.stream, full(r.local_rows), full(r.remote_rows),
                               r.devices ? full(r.devices) : '—', day(r.last_modified)])),
   }));
@@ -315,7 +312,7 @@ export async function render(root) {
     count: `${full(crossListeners.length)} listener${s(crossListeners.length)}`,
     note:
       `每一行都是一个订阅，故意跳过本机自己的事件并从中读取相同的流 ` +
-      `every other device the owner is signed in on. The platform families named in those subscriptions are the ` +
+      `所有者登录的所有其他设备。这些订阅中指定的平台系列是 ` +
       `硬件类：`,
     table: tableView(
       ['stream', 'schedule', 'views', "声明的平台系列"],
@@ -335,26 +332,26 @@ export async function render(root) {
     wide: true,
     note:
       ` ${full(outputs.pairs)}（视图，表）对跨越${full(outputs.views_with_tables)}视图和 ` +
-      `${full(outputs.distinct_paths)} declared output paths. ${full(outputs.local)} of those paths resolve to a file ` +
+      ` ${full(outputs.distinct_paths)}声明的输出路径。  这些路径的${full(outputs.local)}解析为文件 ` +
       `；${full(outputs.external)}是未捕获的子系统中的地址。 ` +
-      `${full(outputs.views_without_tables)} views declare no table at all — they write through a custom writer ` +
+      ` ${full(outputs.views_without_tables)}视图根本不声明任何表 - 它们通过自定义编写器写入 ` +
       `。表名不唯一： ` +
       (kv ? ` ${full(kv.views)}不同的视图都写一个名为“${kv.table_name}”的表，所以单独一个表名 ` +
             `无法识别任何内容 - 文件路径是关键。 ` : '') +
       `Bars 统计写入每个路径的视图。`,
     legend: legend([
-      { label: "此捆绑包中的一个文件", color: SERIES(0) },
+      { label: "此数据副本中的一个文件", color: SERIES(0) },
       { label: "之外的地址", color: GREY },
     ], 'rect'),
     chart: bars(outputs.files.map(f => ({
       label: f.path,
       value: f.n_views,
       color: f.external ? GREY : SERIES(0),
-      meta: f.external ? 'no local file' : `${bytes(f.bytes)} on disk · ${full(f.rows_file)} rows`,
+      meta: f.external ? "无本地文件" : ` ${bytes(f.bytes)}·${full(f.rows_file)}行`,
     })), { labelW: 300, unit: " 浏览次数" }),
     table: tableView(
-      ['view', "表", 'output path', "文件"],
-      outputs.rows.map(r => [r.view_name, r.table_name, r.path, r.file || "不在本捆绑包中"])),
+      ['view', "表", "输出路径", "文件"],
+      outputs.rows.map(r => [r.view_name, r.table_name, r.path, r.file || "不在本数据副本中"])),
   }));
 
   /* ================= 7. the copies ================= */
@@ -362,7 +359,7 @@ export async function render(root) {
   const copySegments = [
     { label: "图表本身", value: projections.live_total, color: SERIES(0) },
     { label: "图自己的全文索引", value: projections.graph_fts_rows, color: SERIES(1) },
-    { label: 'projected copies in artifact files', value: projections.total, color: SERIES(2) },
+    { label: "工件文件中的投影副本", value: projections.total, color: SERIES(2) },
     { label: "全文索引", value: projections.fts_rows, color: SERIES(3) },
   ];
   const copyTotal = copySegments.reduce((n, c) => n + c.value, 0);
@@ -371,13 +368,13 @@ export async function render(root) {
     title: "同样的事实被写了多少次",
     wide: true,
     note:
-      `The live graph holds ${full(projections.live_total)} triples — ${full(projections.stable)} in the person layer ` +
+      `实时图在人员层中保存${full(projections.live_total)}三元组 —${full(projections.stable)} ` +
       `和${full(projections.event)}。它还保留其对象字符串的全文索引。 ` +
       ` ${full(projections.count)}投影台中神器 ` +
-      `stores then hold ${full(projections.total)} rows of the same shape — ` +
+      `存储然后保存相同形状的${full(projections.total)}行 - ` +
       `${projections.ratio ? projections.ratio.toFixed(2) : '—'}× the live graph — and ` +
       ` ${full(projections.with_fts)}在同一对象文本上携带进一步的全文索引， ` +
-      `${full(projections.fts_rows)} rows of it. Each copy is refreshed by its own view on its own schedule.`,
+      ` ${full(projections.fts_rows)}行吧。每个副本都按自己的时间表由自己的视图刷新。`,
     legend: legend(copySegments.map(c => ({ label: c.label, color: c.color })), 'rect'),
     chart: stackedBar(copySegments),
     table: tableView(
@@ -423,7 +420,7 @@ export async function render(root) {
   const alwaysNever = alwaysRow ? alwaysRow.never : 0;
 
   root.appendChild(figure({
-    title: 'When each subscription last saw its source move',
+    title: "每个订阅最后一次看到其源移动的时间",
     note:
       `${full(fired)} of the ${full(freshness.totals.states)} tracked subscriptions carry a real timestamp, spanning ` +
       `${day((freshness.by_type.reduce((m, t) => (t.oldest && (!m || t.oldest < m) ? t.oldest : m), null)))} to ` +
@@ -431,7 +428,7 @@ export async function render(root) {
       `平台还存储了一个runByTimestamp，但那是未来的SLA截止日期 ` +
       `（${full(freshness.sla.pending)}订阅携带1个，最远到达${day(freshness.sla.furthest)}）， ` +
       `因此这里永远不会将其绘制为运行时间。轴上不存在没有变动的月份，而不是 ` +
-      `drawn as zero.`,
+      `绘制为零。`,
     chart: columns(freshness.months.map(m => ({ label: m.month, value: m.listeners, sub: 'subscriptions' })),
                    { labelEvery: 1 }),
     table: tableView(['month', "订阅"],
@@ -445,7 +442,7 @@ export async function render(root) {
       `2001 年 1 月 1 日（如果您允许的话），并且未过滤它的新鲜度图表报告了二十年的陈旧性 ` +
       `从未发生过。其中${full(never)}、${full(alwaysNever)}位于“alwaysUpdate”伪源上，其中 ` +
       `时间戳在设计上是没有意义的；其余的${full(never - alwaysNever)}均来自真实来源，并且 ` +
-      `have genuinely never seen them move. Bars show the ${full(freshness.never.length)} views affected, by how many ` +
+      `真的从来没有见过他们动过。条形图显示受影响的${full(freshness.never.length)}视图数 ` +
       `很冷。`,
     chart: bars(freshness.never.map(r => ({
       label: r.view_name, value: r.listeners, color: GREY, meta: r.source_types,
@@ -460,12 +457,12 @@ export async function render(root) {
     count: ` ${full(freshness.recent.length)}${full(fired)}的最新版本 `,
     wide: true,
     note:
-      `Capped at ${full(freshness.recent.length)} rows, most recent first. ` +
+      `上限为${full(freshness.recent.length)}行，最新的排在最前面。 ` +
       (recentCross
         ? ` ${full(recentCross)}是对来自配对设备的流的订阅；该设备 ` +
           `标识符已从下面的流名称中删除 - 它计入此页面，从未打印。 `
         : '') +
-      `A knowledgeGraph row with no named source is a subscription to the whole store rather than to one stream.`,
+      `没有命名源的知识图行是对整个存储而不是一个流的订阅。`,
     table: tableView(
       ['view', 'reads', 'source', "最后搬家", 'from a paired device'],
       freshness.recent.map(r => [r.view_name, r.source_type, r.source_ref, day(r.ts),
@@ -494,7 +491,7 @@ export async function render(root) {
     }));
   }
   cacheTiles.appendChild(statTile({
-    label: 'the service flag tied to it',
+    label: "与其绑定的服务标志",
     value: cache.service_flag ? 'enabled' : 'not found',
     sub: cache.service_flag
       ? ` ${cache.service_flag}位于平台的启用功能标志列表中`
@@ -516,7 +513,7 @@ export async function render(root) {
       (cacheEmpty
         ? `他们现在没有任何行。 ` +
           (cacheZone
-            ? `dbstat reports ${full(cacheZone.objects)} b-trees behind them, ${bytes(cacheZone.bytes)} and ` +
+            ? `dbstat 报告其后面的${full(cacheZone.objects)}B 树、${bytes(cacheZone.bytes)}和 ` +
               ` ${full(cacheZone.cells)}单元格，iKnow 在这些单元格中没有发现任何数据。 `
             : '') +
           `​​ 所以 iKnow 目前没有找到缓存的答案。这并不表明该设备没有留下任何东西： ` +
@@ -546,7 +543,7 @@ export async function render(root) {
     count: `${full(cache.gk_listeners.length)} subscriptions`,
     note:
       `同一文件的世界知识面不为空：${full(cache.assets.length)}已加载发货资产， ` +
-      `and ${full(cache.gk_listeners.length)} views subscribe to them by name. These are Apple's own reference data ` +
+      `和${full(cache.gk_listeners.length)}视图按名称订阅它们。这些是苹果自己的参考数据 ` +
       `：假期、媒体实体和先前机密表。`,
     table: tableView(
       ['asset', 'version', 'triples', 'entities', "订阅者"],
@@ -557,7 +554,7 @@ export async function render(root) {
   /* --- 9b. the empty stores --- */
 
   if (stores.empty.length) root.appendChild(figure({
-    title: 'Stores that exist, carry a full schema, and hold nothing',
+    title: "存在的存储，带有完整的模式，并且不包含任何内容",
     wide: true,
     note:
       `${full(stores.empty.length)} of the ${full(stores.stores.length)} stores in this bundle hold zero data rows — ` +
@@ -570,7 +567,7 @@ export async function render(root) {
       label: r.store.replace(/^Artifacts__/, '').replace(/\.db$/, ''),
       value: r.bytes,
       color: GREY,
-      meta: `${r.tables} table${s(r.tables)}, all empty`,
+      meta: ` ${r.tables}表${s(r.tables)}，全部为空`,
     })), { labelW: 300, valueFmt: bytes }),
     table: tableView(
       ['store', 'tables', 'rows', 'on disk'],
@@ -586,7 +583,7 @@ export async function render(root) {
     wide: true,
     note:
       `扫描每个已填充的工件表：${full(unset.length)}列在每个列上仅携带一个值 ` +
-      `row, and that value is off — zero, empty, or null. ` +
+      `行，并且该值关闭 — 零、空或 null。 ` +
       (flags.length
         ? ` ${full(flags.length)}被声明为 BOOLEAN，在这里永远不会为 true，其中 ` +
           `${listOf(flags.slice(0, 3).map(u => `${u.table}.${u.column}`))}. `
@@ -645,11 +642,11 @@ export async function render(root) {
       count: ` ${full(context.supply.length)}上下文 ·${full(context.features.length)}型号特点`,
       wide: true,
       note:
-        `从商店本身持有的相关性推论中得出：每个解释都命名了移动的功能 ` +
-        `the score, and a feature name carries the context it was conditioned on. ` +
+        `从数据库本身持有的相关性推论中得出：每个解释都命名了移动的功能 ` +
+        `分数，特征名称带有其所依赖的上下文。 ` +
         ` ${full(timeOnly.length)}不需要表——它们是从当前时间读取的。 ` +
         `其余的，${full(fed.length)}${fed.length === 1 ? 'has' : 'have'}是一个包含行的表， ` +
-        `${full(starved.length)} ${starved.length === 1 ? 'has' : 'have'} a table that is empty.`,
+        ` ${full(starved.length)}${starved.length === 1 ? 'has' : 'have'}一个空表。`,
       table: tableView(
         ['context', "表", "所持行数", "的特点"],
         context.supply.map(c => [
@@ -670,7 +667,7 @@ export async function render(root) {
       note:
         `The platform keeps ${full(side.keys)} entries across ${full(side.domains.length)} domains in a key-value ` +
         `存储的值是二进制属性列表 - 在所有${full(side.opaque_domains)}域上都是不透明的，所以没有 ` +
-        `query can filter or aggregate on what they hold. The keys, though, are plain text, and ` +
+        `查询可以过滤或聚合它们所保存的内容。不过，密钥是纯文本的，并且 ` +
         ` ${full(side.joinable)}是标识符而不是标签： ` +
         (photoShape ? ` ${full(photoShape.keys)}是照片库本地标识符， ` : '') +
         `和其余的将图的一个 id 空间映射到另一个。这里按形状分类并计数；没有一个 ` +
@@ -702,7 +699,7 @@ export async function render(root) {
       wide: true,
       note:
         `查看注册表携带${full(catalogue.control_keys.length)}平台级密钥` +
-        `${s(catalogue.control_keys.length)} beside the view configurations. By their names they look like identifiers ` +
+        ` ${s(catalogue.control_keys.length)}在视图配置旁边。从名字上看，它们就像标识符 ` +
         `及其配对设备，因此仅显示其长度。`,
       table: tableView(["控制键", 'bytes'], catalogue.control_keys.map(k => [k.key, full(k.bytes)])),
     }));
@@ -719,7 +716,7 @@ export async function render(root) {
       ` ${full(catalogue.shipped)}视图配置在本体包中提供；${full(catalogue.views)}是 ` +
       `在这里实例化。${full(catalogue.instantiated_with_config)}实时视图有一个配置文件， ` +
       ` ${full(catalogue.shipped_unused)}附带的配置从未实例化，并且 ` +
-      ` ${full(catalogue.compiled_in.length)}实时视图捆绑包中没有配置文件，因此它们的配置 ` +
+      ` ${full(catalogue.compiled_in.length)}实时视图数据副本中没有配置文件，因此它们的配置 ` +
       `来自其他地方。 ` +
       ` ${full(catalogue.flags_enabled.length)}功能标志在此器件上启用，而仅 ` +
       ` ${full(catalogue.flags_referenced.length)}由实例化视图引用。 ` +
@@ -732,7 +729,7 @@ export async function render(root) {
           ` ${full(catalogue.state.error_not_null)}未失败的失败视图。`
         : `.`),
     chart: bars(catalogue.flags.map(f => ({
-      label: f.key || '(no flag — always on)',
+      label: f.key || "（无标志 - 始终开启）",
       value: f.views,
       color: f.key && catalogue.flags_enabled.includes(f.key) ? SERIES(0) : GREY,
       meta: ` ${f.to_stream}发布到流`,
@@ -742,7 +739,7 @@ export async function render(root) {
       { label: "未门控，或由未启用的标志进行门控", color: GREY },
     ], 'rect'),
     table: tableView(
-      ["功能标志", "看到它的大门", 'of which publish to a stream', 'enabled on this device'],
+      ["功能标志", "看到它的大门", "，其中发布到流", 'enabled on this device'],
       catalogue.flags.map(f => [f.key || '(none)', full(f.views), full(f.to_stream),
                                 f.key ? (catalogue.flags_enabled.includes(f.key) ? 'yes' : 'no') : 'n/a'])),
   }));

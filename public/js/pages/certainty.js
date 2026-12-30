@@ -14,10 +14,9 @@ export const meta = {
   id: 'certainty',
   nav: "推断与记录",
   group: "系统推断",
-  kicker: "信心和出处",
-  title: "复制到 Mac 中的事实和它推断的事实位于同一张表中，形状相同",
-  blurb: "每行都带有置信度分数和源位掩码。此页面显示分数如何传播、解码 " +
-         "位掩码进入摄取源（iKnow 的解码），并列出得分最高的内容。",
+  kicker: "置信度与来源",
+  title: "Mac 如何区分记录和推断？",
+  blurb: "图谱为每条记录保存置信度和来源位掩码。这里展示不同来源的分数，以及多来源记录如何相互印证。",
 };
 
 /* ---------- local helpers ---------- */
@@ -60,7 +59,7 @@ export async function render(root) {
   const byTable = Object.fromEntries(layers.map(l => [l.table, l]));
   if (!live.rows) {
     root.appendChild(h('div', { class: 'empty',
-      text: "​​ 此页面读取的三元组存储不存在于该捆绑包中，因此没有可测量的置信度列。" }));
+      text: "​​ 此页面读取的三元组存储不存在于该数据副本中，因此没有可测量的置信度列。" }));
     return;
   }
   const liveLayers = layers.filter(l => l.live);
@@ -74,11 +73,11 @@ export async function render(root) {
   const noneCertain = liveLayers.filter(l => l.rows > 0 && l.certain === 0);
   const detail = [
     ` ${full(live.certain)}现场事实${s(live.certain)}(${share(live.certain, live.rows)}) 获得最高分 ` +
-    `商店使用；其余的位于其下方，在同一列中。较低的分数本身并不意味着推断出事实。`,
+    `数据库使用；其余的位于其下方，在同一列中。较低的分数本身并不意味着推断出事实。`,
   ];
   if (noneCertain.length) {
     detail.push(cap(`${listOf(noneCertain.map(l => l.note))} — ${full(noneCertain.reduce((n, l) => n + l.rows, 0))} of ` +
-                `those rows — ${noneCertain.length === 1 ? 'contains' : 'contain'} no certain fact at all.`));
+                `这些行 —${noneCertain.length === 1 ? 'contains' : 'contain'}根本没有确定的事实。`));
   }
   root.appendChild(hero({
     value: live.uncertain,
@@ -88,22 +87,22 @@ export async function render(root) {
 
   const tiles = h('div', { class: 'grid' });
   tiles.appendChild(statTile({
-    label: 'at a confidence of 1.0',
+    label: "置信度为 1.0",
     value: live.certain,
     sub: `${share(live.certain, live.rows)} of the live store`,
   }));
   tiles.appendChild(statTile({
-    label: 'below 1.0',
+    label: '低于 1.0',
     value: live.uncertain,
     sub: `${share(live.uncertain, live.rows)} of the live store`,
   }));
   tiles.appendChild(statTile({
     label: "独特的置信值",
     value: live.values,
-    sub: `the whole scale the store actually uses, across ${full(live.rows)} rows`,
+    sub: `数据库实际使用的整个秤，跨${full(live.rows)}行`,
   }));
   tiles.appendChild(statTile({
-    label: 'predicates found on both sides of the line',
+    label: "谓词",
     value: split.rows.length,
     sub: `of ${full(split.predicates)} in ${byTable.stable_graph.note} — with rows at the top score and rows below it`,
     tone: 'warning',
@@ -153,7 +152,7 @@ export async function render(root) {
     const others = tail.filter(r => r.rows !== 3);
     const tailNote =
       `相同的行，按自己的比例。削减是明示的而不是肉眼可见的：每项储值都包含在 ` +
-      `1%的层。商店没有说明这些值是如何产生的。 ` +
+      `1%的层。数据库没有说明这些值是如何产生的。 ` +
       `如果每个值都来自写为三个方面的一个语句，则它将以三个为一组到达。 ` +
       `Measured here, ${full(threes.length)} of ${full(tail.length)} value${s(tail.length)} do exactly that` +
       (others.length
@@ -190,7 +189,7 @@ export async function render(root) {
     legend: legend(segs.map(x => ({ label: x.label, color: x.color })), 'rect'),
     chart: stackedBar(segs),
     table: tableView(
-      ['layer', "它容纳了什么", 'rows', 'at 1.0', 'below 1.0', "独特的价值观", 'lowest', 'highest'],
+      ['layer', "它容纳了什么", 'rows', 'at 1.0', '低于 1.0', "独特的价值观", 'lowest', 'highest'],
       layers.map(l => [l.label, l.note, full(l.rows), full(l.certain), full(l.uncertain),
                        full(l.distinct_values), conf(l.min), conf(l.max)]),
     ),
@@ -201,7 +200,7 @@ export async function render(root) {
   /* ---- 5. the dossier: what sorting by confidence gives you ---- */
 
   root.appendChild(figure({
-    title: "按置信度对商店进行排序，这就是列表顶部的内容",
+    title: "按置信度对数据库进行排序，这就是列表顶部的内容",
     wide: true,
     note: ` ${full(dossier.rows)}排${s(dossier.rows)}坐店内最高分（${conf(dossier.threshold)}）， ` +
           `传播到${full(dossier.entities)}实体${dossier.entities === 1 ? 'y' : 'ies'}— ` +
@@ -236,7 +235,7 @@ export async function render(root) {
           `${full(uncertain_by_pred.length)} predicate${s(uncertain_by_pred.length)}. ` +
           (capped ? `图表显示最大的是${CAP}；该表列出了所有${full(uncertain_by_pred.length)}。 ` : '') +
           (biggestClass
-            ? `Read this one carefully before being alarmed by it: the subjects carrying these rows are ` +
+            ? `在被它吓到之前仔细阅读这一点：携带这些行的主题是 ` +
               `${subject_classes.map(c => `${full(c.rows)} on ${c.label}`).join(', ')}, so the single biggest block of ` +
               `不确定性位于${biggestClass.label}（其中的${share(biggestClass.rows, classRows)}）， ` +
               `不上人。 “关于一个人的行”列是最重要的，它是较小的数字。`
@@ -266,16 +265,16 @@ export async function render(root) {
     const colNames = bands.spec.map(b => b.short);
     const cells = split.cells.map(c => ({ row: labelOf[c.predicate], col: bandShort[c.band], value: c.share }));
     root.appendChild(figure({
-      title: 'Predicates with rows on both sides of the line',
+      title: "行两侧都有行的谓词",
       wide: true,
       note: `${full(split.rows.length)} predicate${s(split.rows.length)} in ${stable.note} appear at the top score AND ` +
-            `below it, on different rows (the table's key keeps any one claim to a single row). ` +
+            `在其下方，位于不同的行上（表的键保留对单行的任何一项声明）。 ` +
             `${full(split.one_side_only)} of the layer's ${full(split.predicates)} predicates stay on one side. ` +
             `单元格显示每个谓词的行在每个带中所占的份额；该表给出了计数。唯有信心 ` +
             `没有说明给定的“相同”或“名称”行是否被复制或得出结论。`,
       chart: heatmap(cells, rowNames, colNames, { labelW: 200, cellH: 26, unit: "% of this predicate's rows" }),
       table: tableView(
-        ['predicate', "它的主张是什么", 'at 1.0', 'below 1.0', 'entities', "独特的价值观"],
+        ['predicate', "它的主张是什么", 'at 1.0', '低于 1.0', 'entities', "独特的价值观"],
         split.rows.map(r => [r.predicate, r.label, full(r.certain), full(r.uncertain),
                              full(r.entities), full(r.distinct_values)]),
       ),
@@ -298,7 +297,7 @@ export async function render(root) {
     note: `编写此存储的${sources.bits.length}摄取源${s(sources.bits.length)}，从 ` +
           `\`sources\` column. That column is a bitmask, not an id: ${full(sources.multi_bit_values)} of the ` +
           ` ${full(sources.values.length)}观察到的不同值设置了多个位，因为多个摄取已断言 ` +
-          `the same fact. ${full(multiBitRows)} live rows are like that, and a GROUP BY on the raw column files every one ` +
+          `同样的事实。${full(multiBitRows)}实时行就是这样，并且每个原始列文件上都有一个 GROUP BY ` +
           `的组合编号根本没有命名任何摄取 - 因此它们从每次摄取总数中消失 ` +
           `一次，${full(undercount)}属性丢失` +
           (worstBit ? `, ${full(worstBit.undercount)} of them from ${worstBit.name} alone` : '') + `. ` +
@@ -307,7 +306,7 @@ export async function render(root) {
           (sources.unnamed_bits.length
             ? ` ${full(sources.unnamed_bits.length)}使用中的位${s(sources.unnamed_bits.length)}不能命名。 `
             : `使用中的任何位都未命名，并且${full(sources.zero_mask_rows)}行根本不设置任何位。 `) +
-          `此解码是派生的，未记录 - 此捆绑包中没有附带的 Apple 资源命名这些位。`,
+          `此解码是派生的，未记录 - 此数据副本中没有附带的 Apple 资源命名这些位。`,
     chart: bars(sources.bits.map(b => ({
       label: b.name,
       value: b.live_rows,
@@ -328,20 +327,20 @@ export async function render(root) {
     root.appendChild(figure({
       title: "解码，在本机上重新导出而不是信任",
       wide: true,
-      note: `此捆绑包中没有提供任何资源来命名这些位，因此必须获得上面的映射。两个独立的 ` +
-            `tests, both run against this store just now. First: on every row that sets exactly one bit, look at which ` +
-            `provenance namespace the row cites — if a bit is one ingest, it should always be the same one. ` +
+      note: `此数据副本中没有提供任何资源来命名这些位，因此必须获得上面的映射。两个独立的 ` +
+            `测试，都刚刚针对该数据库运行。第一：在每行恰好设置一位的情况下，查看哪一个 ` +
+            `出处命名空间 — 如果一个位是一次摄取，则它应该始终是相同的。 ` +
             `${full(exclusive.length)} of ${full(proof.length)} bits cite exactly one namespace and nothing else. ` +
             `第二：计算存储中任何位置携带该名称空间的每一行，并将其与具有该名称空间的每一行进行比较 ` +
             `bit set — ${full(agreeing.length)} of ${full(proof.length)} match exactly.`,
       chart: bars(proof.map(p => ({
         label: p.name,
         value: p.single_bit_rows,
-        meta: `cites ${p.namespace || 'nothing'} · ${full(p.namespaces)} namespace${s(p.namespaces)} seen`,
+        meta: `引用${p.namespace || 'nothing'}·${full(p.namespaces)}命名空间${s(p.namespaces)}可见`,
       })), { labelW: 200 }),
       table: tableView(
-        ["摄取源", 'bit', 'provenance namespace it cites', "命名空间",
-         'single-bit rows', "行", "行与该位", "计数一致"],
+        ["摄取源", 'bit', "来源命名空间", "命名空间",
+         "单位行", "行", "行与该位", "计数一致"],
         proof.map(p => [p.name, p.bit, p.namespace || '—', full(p.namespaces), full(p.single_bit_rows),
                         full(p.namespace_rows), full(p.bit_rows), p.agrees ? 'yes' : 'no']),
       ),
@@ -359,7 +358,7 @@ export async function render(root) {
               : `注册的摄取报告${full(sources.phase_statuses.length)}终端状态（${sources.phase_statuses.map(String).join(', ')}）；此快照无法告诉您每个状态 `) +
             `值的含义。`,
       chart: tableView(
-        ["摄取 ID", "隐含位掩码", 'reported status', ...liveLayers.map(l => l.note)],
+        ["摄取 ID", "隐含位掩码", "报告状态", ...liveLayers.map(l => l.note)],
         sources.phase_idle.map(r => [r.source, r.mask, r.status,
                                      ...liveLayers.map(l => full(l.table === 'stable_graph' ? r.stable_rows : r.event_rows))]),
       ),
@@ -414,7 +413,7 @@ export async function render(root) {
           ` ${full(dup.totals.rows)}行，其中${full(dup.totals.empty)}为空。每个单元格容纳一个或多个 ` +
           `跨${full(dup.provenance_namespaces)}命名空间${s(dup.provenance_namespaces)}的类型命名空间引用， ` +
           `由 ASCII 记录分隔符 (0x1E) 连接，而不是逗号、分号或竖线：在错误的字符上进行分割并 ` +
-          `您将这家商店最宽的单元格（其中的${full(dup.totals.max_chars)}个字符）作为单个参考。 ` +
+          `您将这家数据库最宽的单元格（其中的${full(dup.totals.max_chars)}个字符）作为单个参考。 ` +
           ` ${full(dup.totals.multi)}行名称多个来源 ` +
           `记录，最宽单元单独保持 ` +
           `${full(biggestCell ? biggestCell.refs : 0)} references.`,
@@ -424,7 +423,7 @@ export async function render(root) {
       meta: ` ${full(r.records)}不同源记录${s(r.records)}·${r.kind} `,
     })), { labelW: 170 }),
     table: tableView(
-      ['namespace', "它的名字是什么", 'rows', 'distinct source records', 'entities', 'in multi-record cells',
+      ['namespace', "它的名字是什么", 'rows', "不同源记录", 'entities', 'in multi-record cells',
        ...layers.map(l => l.label)],
       dup.rows.map(r => [r.ns, r.note, full(r.rows), full(r.records), full(r.entities), full(r.multi_rows),
                          ...layers.map(l => full(r.layers[l.table] || 0))]),

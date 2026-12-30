@@ -23,6 +23,7 @@
  *   box.appendChild(scorecardSwitch(true, on => { ... }).el);
  */
 
+import { chartLabel } from './chart-labels.js';
 import { h, full } from './viz.js';
 
 /** Edge kinds the endpoint sends that neither graph draws: person-to-person
@@ -84,7 +85,7 @@ export function originsOf(social) {
 export function predicatesOf(social) {
   return new Map(((social && social.link_kinds) || [])
     .filter(k => Array.isArray(k.predicates) && k.predicates.length)
-    .map(k => [k.kind, k.predicates.map(p => `${p.label} (${p.code})`).join(', ')]));
+    .map(k => [k.kind, k.predicates.map(p => `${chartLabel(p.label)}（${p.code}）`).join(', ')]));
 }
 
 /** A `linkStyleFor` for forceGraph: lines no row stands behind dashed and heavier. */
@@ -93,29 +94,29 @@ export const dashDerived = origins => l => (origins.get(l.kind) === 'derived'
 
 /* What each stored kind is, in the note's words. Fixed order: the order they are listed. */
 const STORED = [
-  ['family_circle_member', "存储组的成员资格"],
-  ['employed_by', "就业声明"],
-  ['stored_person_link', "两端都有一个人的语句"],
+  ['family_circle_member', "数据库记录的群组成员"],
+  ['employed_by', "任职关系"],
+  ['stored_person_link', "人物之间的关系记录"],
 ];
 const EVENT_ROLES = [
-  ['event_attendee', 'attendee'],
-  ['event_organizer', 'organiser'],
-  ['event_sender', 'sender'],
+  ['event_attendee', '参与者'],
+  ['event_organizer', '组织者'],
+  ['event_sender', '发送者'],
 ];
 
 /* "a and b", "a, b and c": for plain words. */
 const andList = parts => (parts.length < 2 ? parts.join('')
-  : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]);
+  : parts.slice(0, -1).join('、') + '和' + parts[parts.length - 1]);
 /* "a, b, and c": the parts carry their own "and", so the last one is set off. */
 const series = parts => (parts.length < 2 ? parts.join('')
-  : parts.slice(0, -1).join(', ') + ', and ' + parts[parts.length - 1]);
+  : parts.slice(0, -1).join('、') + '和' + parts[parts.length - 1]);
 
 function storedWordsOf(present) {
   const words = STORED.filter(([k]) => present.has(k)).map(([, w]) => w);
   const roles = EVENT_ROLES.filter(([k]) => present.has(k)).map(([, w]) => w);
   if (roles.length) words.push(`${andList(roles)}事件行`);
   if (present.has('record_link')) words.push("将一个人与其他记录联系起来的行");
-  return words.length > 2 ? series(words) : words.join(' and ');
+  return words.length > 2 ? series(words) : words.join('和');
 }
 
 const plural = (n, one, many) => `${full(n)} ${n === 1 ? one : many}`;
@@ -136,27 +137,19 @@ export function augmentNote(social, origins) {
     el.textContent = '';
 
     const solid = rows.length
-      ? `Every solid line is one row of the graph, with its predicate: ${full(rows.length)} here, `
-        + `${storedWordsOf(new Set(rows.map(l => l.kind)))}.`
-      : "图表中没有任何行链接此处绘制的任何内容。";
-    const nodes = records ? ` 绘制这些行指向的${full(records)}事件和其他记录 `
-                            + "作为自己的节点。" : '';
+      ? `实线对应知识图谱中的 ${full(rows.length)} 条记录，包括${storedWordsOf(new Set(rows.map(l => l.kind)))}。`
+      : '当前节点之间没有直接的图谱记录。';
+    const nodes = records ? `其中 ${full(records)} 条日程或其他记录以独立节点显示。` : '';
     let outside = '';
     if (scored && scorecard) {
-      outside = " 虚线来自图外：亲属记分卡，单独的表格 "
-        + `Apple 保留在同一家商店。 iKnow 为您每人抽一张${plural(scored, 'person', 'people')}  `
-        + `在家人和朋友方面的得分为${full(cut)}或更高。`
-        + (scoreOnly ? ` ${plural(scoreOnly, 'of them is', "是")} on this graph only because of that score`
-                       + (notInGraph ? `, and ${full(notInGraph)} of those ${notInGraph === 1 ? 'has' : 'have'} `
-                                       + "图中根本没有行。" : '.') : '');
+      outside = `蓝色虚线根据亲属关系评分绘制，连接「家人和朋友」评分至少为 ${full(cut)} 的 ${full(scored)} 人。`
+        + (scoreOnly ? `有 ${full(scoreOnly)} 人仅因评分而出现在图中`
+          + (notInGraph ? `，其中 ${full(notInGraph)} 人在图谱中没有记录。` : '。') : '');
     } else if (scored) {
-      outside = ` 来自图表外部的亲属记分卡已关闭：其 `
-        + `${plural(scored, 'line', 'lines')}${scoreOnly ? `, the ${plural(scoreOnly, 'person', 'people')} only it puts here,` : ''} `
-        + "和 iKnow 从中汲取的家庭和亲密色彩是隐藏的。";
+      outside = `亲属关系评分图层已关闭，隐藏了 ${full(scored)} 条推断关系`
+        + (scoreOnly ? `和 ${full(scoreOnly)} 个仅依据评分绘制的人物节点。` : '。');
     }
-    el.appendChild(h('strong', { text: scored && scorecard
-      ? "商店保存的图表，以及来自外部的一件事。"
-      : "商店保留的图表。" }));
+    el.appendChild(h('strong', { text: '连线含义。' }));
     el.appendChild(document.createTextNode(` ${solid}${nodes}${outside}`));
   }
 
@@ -171,10 +164,9 @@ export function scorecardSwitch(initial, onChange) {
   key.style.setProperty('--key-colour', SCORECARD_COLOUR);
   const btn = h('button', {
     class: 'pill', type: 'button',
-    title: 'The dashed lines, and the family and closeness colours, come from the kinship scorecard: '
-         + "，在同一个商店的单独表中",
+    title: "切换基于亲属关系评分绘制的人物和连线",
     onclick: () => { on = !on; sync(); onChange(on); },
-  }, [key, h('span', { text: "亲属记分卡·从图外看" })]);
+  }, [key, h('span', { text: "亲属关系评分" })]);
   function sync() {
     btn.setAttribute('aria-pressed', String(on));
     btn.style.opacity = on ? '1' : '0.45';
@@ -190,14 +182,14 @@ function edgeRows(l, { origins, cut, colourOf, graphRowsOf }) {
   const m = l.meta || {};
   const color = colourOf ? colourOf(l) : null;
   if (origins.get(l.kind) === 'stored' && m.predicate) {
-    const rows = [{ value: m.predicate_label || m.predicate, label: `谓词${m.predicate} `, color }];
+    const rows = [{ value: chartLabel(m.predicate_label || m.predicate), label: `谓词${m.predicate} `, color }];
     if (m.facet) rows.push({ value: m.facet_label || m.facet, label: `刻面${m.facet} ` });
-    rows.push({ value: 'one row', label: `of ${m.layer ? 'graph.db ' + m.layer : "专卖店"}` });
+    rows.push({ value: "一排", label: `of ${m.layer ? 'graph.db ' + m.layer : "专卖店"}` });
     return rows;
   }
   if (l.kind === WITHDRAWN_KIND) {
-    const rows = [{ value: (m.roles || []).join(', ') || "撤排", label: "行说了什么", color }];
-    rows.push({ value: m.rows === 1 ? 'one row' : `${full(m.rows)} rows`,
+    const rows = [{ value: (m.roles || []).join(', ') || "撤回记录", label: "行说了什么", color }];
+    rows.push({ value: m.rows === 1 ? "一排" : `${full(m.rows)} rows`,
                 label: "从 graph.db 中撤回，保留在其撤回存档中" });
     if (m.retracted_at) {
       rows.push({ value: new Date(m.retracted_at * 1000).toISOString().slice(0, 10), label: "于 撤回" });
@@ -206,15 +198,15 @@ function edgeRows(l, { origins, cut, colourOf, graphRowsOf }) {
   }
   if (l.kind === SCORECARD_KIND) {
     const rows = [
-      { value: "无谓词", label: "来自亲属记分卡，图外", color },
+      { value: "无谓词", label: "来自亲属关系评分表，图外", color },
       { value: full(Number(l.weight)), label: `家人和朋友得分，等于或高于${full(cut)} ` },
     ];
     if (graphRowsOf && graphRowsOf(String(l.target)) === 0) {
-      rows.push({ value: 'no row', label: "：他们仅存在于记分卡中" });
+      rows.push({ value: "无行", label: "：他们仅存在于记分卡中" });
     }
     return rows;
   }
-  return [{ value: "无谓词", label: "不在商店的一排", color }];
+  return [{ value: "无谓词", label: "不在数据库的一排", color }];
 }
 
 /** The tooltip for the edge under the pointer, as showTip takes it: { title,

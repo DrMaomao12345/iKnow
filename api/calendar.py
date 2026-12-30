@@ -894,7 +894,7 @@ def handler(params):
         forward.append({
             "id": vocab.sid(d["subject"]),
             "date": d["start"].strftime("%Y-%m-%d"),
-            "weekday": d["start"].strftime("%a"),
+            "weekday": ("周一", "周二", "周三", "周四", "周五", "周六", "周日")[d["start"].weekday()],
             "time": None if d["all_day"] else d["start"].strftime("%H:%M"),
             "minutes": d["minutes"],
             "all_day": d["all_day"],
@@ -913,7 +913,7 @@ def handler(params):
     for d in dates:
         if not d["all_day"]:
             hours[d["start"].hour] = hours.get(d["start"].hour, 0) + 1
-        key = (d["start"].weekday(), d["start"].strftime("%a"))
+        key = (d["start"].weekday(), ("周一", "周二", "周三", "周四", "周五", "周六", "周日")[d["start"].weekday()])
         weekdays[key] = weekdays.get(key, 0) + 1
         if d["minutes"] is not None and not d["all_day"]:
             durations[d["minutes"]] = durations.get(d["minutes"], 0) + 1

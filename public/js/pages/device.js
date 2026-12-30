@@ -31,11 +31,11 @@ import { h, figure, statTile, bars, columns, stackedBar, hero, legend,
 
 export const meta = {
   id: 'device',
-  nav: "安装的应用程序",
+  nav: "已安装的应用",
   group: "工作原理",
-  kicker: "已安装的应用程序",
-  title: "这台 Mac 上的每个应用程序都以纯文本形式记录",
-  blurb: "该图表按捆绑 ID 列出了此 Mac 上的应用程序。在每个令牌旁边添加一个令牌的地方，此页面会在您的浏览器中从公共 ID 重新派生它。",
+  kicker: "应用记录",
+  title: "Mac 记录了哪些应用？",
+  blurb: "图谱以明文保存应用的包标识符。对于同时保存了派生标识符的条目，浏览器会用原始包标识符重新计算并核对。",
 };
 
 /* ------------------------------------------------------------------ rules
@@ -199,7 +199,7 @@ export async function render(root) {
 
   if (!apps.length) {
     root.appendChild(h('div', { class: 'empty', text:
-      "该商店在此设备上没有应用记录"
+      "该数据库在此设备上没有应用记录"
       + (withdrawnApps ? ` —${withdrawnApps}— 也无法读取 App.InstalledApp 集。` : '.') }));
     return;
   }
@@ -244,14 +244,14 @@ export async function render(root) {
     value: apps.length,
     label: "这台 Mac 按名称以纯文本形式保留的应用程序位于一组生物群系中",
     detail: `该图在此 Mac${withdrawnApps ? ` — ${withdrawnApps}` : ''}上不保存任何应用程序记录。 `
-          + `此清单是从 App.InstalledApp 读取的，这是 macOS 保留的 Biome 集：每个应用程序的捆绑包 `
+          + `此清单是从 App.InstalledApp 读取的，这是 macOS 保留的 Biome 集：每个应用程序的数据副本 `
           + `id、显示名称和版本。它不存储令牌、发布者和首次看到日期，因此面板 `
           + `that measured those have nothing to read.`,
   } : {
     value: apps.length,
-    label: 'applications this Mac writes down by name, in plain text, in one file',
+    label: '同一文件中以明文记录的应用',
     detail: ` ${full(c.apps_with_token)}还显示为 Base64 令牌，读取为匿名 `
-          + `handle — and for ${full(appNs ? appNs.rows_with_preimage_on_subject : 0)} of `
+          + `通信标识符 — 以及${full(appNs ? appNs.rows_with_preimage_on_subject : 0)}的 `
           + ` ${full(appNs ? appNs.rows : 0)}，散列到令牌的字符串存储在 `
           + `完全相同的主题。`,
   }));
@@ -270,13 +270,13 @@ export async function render(root) {
       sub: ` ${full(c.token_distinct)}跨${full(c.token_namespaces)}命名空间的不同值`,
     }),
     ...(digestDistinct ? [statTile({
-      label: 'tokens re-derived from this file alone',
+      label: "令牌仅从该文件重新派生",
       value: invertedTotal,
       sub: `${pct(invertedTotal, digestDistinct)} of the ${full(digestDistinct)} that really are 32-byte digests, `
          + `仅使用文件已保存的${compact(c.wordlist)}字符串`,
     }), liveTile] : []),
     statTile({
-      label: 'records a capability word matched',
+      label: "记录匹配的能力字",
       value: matched,
       sub: ` ${pct(matched, apps.length)}— 下面的规则没有命名产品，所以这是一个楼层`,
       tone: 'warning',
@@ -288,7 +288,7 @@ export async function render(root) {
   root.appendChild(h('hr', { class: 'rule' }));
 
   const demo = h('div');
-  const input = field('type any identifier');
+  const input = field("输入任意标识符");
   input.setAttribute('aria-label', "标识符");
   const out = h('div');
   out.style.marginTop = '12px';
@@ -315,7 +315,7 @@ export async function render(root) {
     try {
       dg = await digest(value);
     } catch (err) {
-      out.appendChild(h('p', { class: 'card-note', text: 'This browser refused to expose crypto.subtle, so the hash cannot be computed here. Nothing else on the page depends on it.' }));
+      out.appendChild(h('p', { class: 'card-note', text: "该浏览器拒绝公开 crypto.subtle，因此无法在此处计算哈希值。页面上没有其他内容依赖于它。" }));
       return;
     }
     if (mine !== runAt) return;              // a newer keystroke already won
@@ -327,7 +327,7 @@ export async function render(root) {
     out.appendChild(readout('you typed', monoValue(value)));
     out.appendChild(readout(`sha-256（${dg.bytes}字节）`, monoValue(dg.hex)));
     out.appendChild(readout(`base64，因为大多数代码都会发出它（${bare.length}字符）`, monoValue(bare)));
-    out.appendChild(readout(`正如这家商店所写的（${dg.b64.length}字符）`, monoValue(dg.b64)));
+    out.appendChild(readout(`正如这家数据库所写的（${dg.b64.length}字符）`, monoValue(dg.b64)));
 
     if (stored) {
       out.appendChild(readout("与存储值严格相等",
@@ -347,10 +347,10 @@ export async function render(root) {
         const bits = [app.name, app.publisher ? `由${app.publisher}发布 ` : null,
                       app.first_seen ? `首先断言${day(app.first_seen)} ` : null]
           .filter(Boolean).join(' · ');
-        out.appendChild(readout("和商店说", h('span', { text: bits })));
+        out.appendChild(readout("和数据库说", h('span', { text: bits })));
       }
     } else {
-      out.appendChild(readout("对抗商店中的每个代币",
+      out.appendChild(readout("对抗数据库中的每个代币",
         verdict(false, `不匹配 —${full(tokens.length)}存储的标记都不是该字符串的哈希值`)));
       out.appendChild(readout("证明", h('span', {
         class: 'muted',
@@ -388,7 +388,7 @@ export async function render(root) {
       }
     } catch (err) {
       bulk.textContent = "该浏览器拒绝公开 crypto.subtle，因此无法在此处重新计算令牌。 "
-        + 'The measurements above came from the server and still stand.';
+        + "上面的测量结果来自服务器并且仍然有效。";
       return;
     }
     const ms = Math.round(performance.now() - t0);
@@ -399,7 +399,7 @@ export async function render(root) {
 
     bulk.textContent =
       `${full(ok)} of ${full(withToken.length)} stored app tokens were reproduced in this tab, in ${full(ms)} ms, `
-      + `只对打印在其旁边的捆绑包 ID 进行散列处理。 `
+      + `只对打印在其旁边的包标识符 进行散列处理。 `
       + `The same ${full(computed.size)} hashes match ${full(cracked)} of the ${full(others.length)} tokens in the `
       + `其他名称空间 - 这些名称空间隐藏在未发布的标识符词汇后面，而不是散列后面。`;
     liveTile.querySelector('.stat-value').textContent = `${compact(ok)} / ${compact(withToken.length)}`;
@@ -428,10 +428,10 @@ export async function render(root) {
 
   if (appNs) root.appendChild(callout(
     "假名并非匿名",
-    'Hashing defeats browsing: you cannot read a token. It does not defeat guessing, and guessing is all that is '
-    + "。捆绑包标识符是公开的、有限的并由 "
+    "散列击败了浏览：您无法读取令牌。它并不能打败猜测，而猜测就是一切 "
+    + "。数据副本标识符是公开的、有限的并由 "
     + "自己供应商，因此该词汇表上的“匿名”应用程序列表不是匿名的 - 它是一个索引 "
-    + "任何人都可以构建一次并针对每个商店的每个副本重复使用。",
+    + "任何人都可以构建一次并针对每个数据库的每个副本重复使用。",
     'warning',
   ));
 
@@ -451,7 +451,7 @@ export async function render(root) {
         + (invertible.length
             ? `${invertible.map(n => `${n.ns}: ${n.inverted} of ${n.distinct} re-derived`).join('; ')}. The rest were not re-derived`
             : "都没有重新衍生")
-        + ` to this word list, which is a bounded negative and not a guarantee: their inputs simply are not strings `
+        + ` 到这个单词列表，这是一个有界负数，而不是保证：它们的输入根本不是字符串 `
         + `this file contains.`,
     chart: nsChart,
     table: tableView(
@@ -493,7 +493,7 @@ export async function render(root) {
     );
     root.appendChild(card('The token rows that are not apps', [
       note(`${full(aliases.length)} of the ${full(appNs ? appNs.rows : 0)} app-namespace rows sit on a subject that `
-         + `没有自己的捆绑包 ID。  其中${full(resolved)}散列属于其中之一的包 ID `
+         + `没有自己的包标识符。  其中${full(resolved)}散列属于其中之一的包 ID `
          + `发布者自己的应用程序 - 因此发布者实体通过其发布的产品摘要进行寻址。 `
          + `每个主题的“每个标记散列其自己的行”检查将这些评分为既不匹配也不不匹配，并且 `
          + `悄悄地把它们扔掉了。`),
@@ -533,7 +533,7 @@ export async function render(root) {
 
   const classFigure = figure({
     title: "仅琴弦说明这台机器能做什么",
-    note: `每个捆绑包 id 都被分割成单词，并根据本页中编写的${CLASS_RULES.length}规则进行测试 `
+    note: `每个数据副本 id 都被分割成单词，并根据本页中编写的${CLASS_RULES.length}规则进行测试 `
         + `源码。这些规则仅包含通用功能词——没有供应商，没有产品，没有任何内容从中获取 `
         + `store — so they match ${full(matched)} of ${full(apps.length)} records (${pct(matched, apps.length)}) and `
         + `怀念所有有品牌的东西，而不是描述的东西。单击一个栏可查看其后面的记录；模式 `
@@ -563,7 +563,7 @@ export async function render(root) {
 
   root.appendChild(figure({
     title: "软件是谁写的，读出标识符",
-    note: `捆绑包 ID 的反向 DNS 前缀命名其供应商，无需任何查找。 `
+    note: `包标识符 的反向 DNS 前缀命名其供应商，无需任何查找。 `
         + ` ${full(vendorRows.length)}不同的供应商前缀出现在库存中；最大的运载量 `
         + `${full(topVendor[1])} records (${pct(topVendor[1], apps.length)}). `
         + `顶部${full(shownVendors.length)}所示；表中有所有${full(vendorRows.length)}。`,
@@ -582,7 +582,7 @@ export async function render(root) {
       + 'records' + (inv.withdrawn_apps ? ' into the retraction archive' : '') + ', so the live stores no longer say '
       + "。上面的供应商前缀，读出包 ID，就是剩下的了。")]));
   } else root.appendChild(figure({
-    title: 'The publisher edge the graph drew for itself',
+    title: '图谱记录的发布者关系',
     note: `${full(c.apps_with_publisher)} of ${full(apps.length)} applications carry a "published by" edge to an `
         + `组织实体；${full(unlinked)}没有。 `
         + (d.publisher_duplicate_names
@@ -617,7 +617,7 @@ export async function render(root) {
         + supportNote,
     chart: stackedBar(segs),
     legend: legend(segs.map(s => ({ label: s.label, color: s.color }))),
-    table: tableView(["捆绑包 ID", 'name', 'version', "能力等级"],
+    table: tableView(["包标识符", 'name', 'version', "能力等级"],
       apps.map(a => {
         const row = byApp.get(a.id);
         return [a.bundle, a.name || '—', a.version || '—',
@@ -625,7 +625,7 @@ export async function render(root) {
       })),
     wide: true,
   } : {
-    title: "全部库存，商店持有",
+    title: "全部库存，数据库持有",
     note: `每个应用程序记录，带有纯文本包 ID、解析的显示名称、发布者 `
         + `edge and the stored token. ${full(c.apps_with_name)} of ${full(apps.length)} carry a display name and `
         + ` ${full(c.apps_with_app_identifier)}还带有团队认证的应用程序标识符。 `
@@ -633,7 +633,7 @@ export async function render(root) {
     chart: stackedBar(segs),
     legend: legend(segs.map(s => ({ label: s.label, color: s.color }))),
     table: tableView(
-      ["捆绑包 ID", 'name', 'publisher', "能力等级", "首次断言", "存储代币"],
+      ["包标识符", 'name', 'publisher', "能力等级", "首次断言", "存储代币"],
       apps.map(a => {
         const row = byApp.get(a.id);
         return [
@@ -664,7 +664,7 @@ export async function render(root) {
     const after = monthRows.filter(r => r[0] > sweep[0]).reduce((s, r) => s + r[1], 0);
     root.appendChild(figure({
       title: "当图表写下每个应用时",
-      note: `捆绑包 ID 事实上的时间戳是图表断言它的时间，而不是安装应用程序的时间。的 `
+      note: `包标识符 事实上的时间戳是图表断言它的时间，而不是安装应用程序的时间。的 `
           + `busiest month carries ${full(sweep[1])} of ${full(apps.length)} records (${pct(sweep[1], apps.length)}), `
           + `看起来像是一次批量写入，而不是${full(sweep[1])}安装。${full(after)}记录为 `
           + `随后断言。`,
@@ -692,15 +692,15 @@ export async function render(root) {
     const elsewhere = rows.filter(l => !l.installed);
     const items = [
       { label: "也在这款 Mac 的库存中", color: SERIES(0) },
-      { label: 'not in this Mac’s inventory', color: SERIES(1) },
+      { label: "不在这台 Mac 的库存中", color: SERIES(1) },
     ];
     root.appendChild(figure({
       title: "应用程序 ID（针对此 Mac 的库存）",
       note: `扫描两个工件存储以查找命名应用程序的列，结果是${full(tables.size)}  `
           + `日志和${full(rows.length)}不同的包 ID。  其中${full(here.length)}就在这台 Mac 中 `
-          + `inventory and ${full(elsewhere.length)} are not. An id missing from the inventory is not by itself an `
+          + `库存和${full(elsewhere.length)}没有。库存中缺失的 ID 本身并不是一个 `
           + `应用程序；库存可能不会列出系统组件。如果日志具有诸如以下的列 `
-          + `isLocal or remoteDeviceId, their meaning is not documented, so iKnow does not use them to place an app `
+          + `是Local 或remoteDeviceId，它们的含义没有记录，因此iKnow 不使用它们来放置应用程序 `
           + `on a device.`,
       chart: bars(rows.map(l => ({
         label: l.bundle,
@@ -709,7 +709,7 @@ export async function render(root) {
         color: l.installed ? SERIES(0) : SERIES(1),
       })), { labelW: 230 }),
       legend: legend(items),
-      table: tableView(["捆绑包 ID", "日志出现在", 'rows', "在这台 Mac 的库存中"],
+      table: tableView(["包标识符", "日志出现在", 'rows', "在这台 Mac 的库存中"],
         rows.map(l => [l.bundle, [...new Set(l.logs)].join(', '), full(l.n), l.installed ? 'yes' : 'no'])),
       wide: true,
     }));

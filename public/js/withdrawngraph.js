@@ -45,7 +45,7 @@ const COLOUR = {
   back: 'var(--text-muted)',
 };
 const ROLE_WORD = {
-  gone: "从实时图表中消失",
+  gone: "从当前图谱中消失",
   touched: "直播，在撤回链接的末尾",
   back: "现场图的其余部分",
 };
@@ -148,7 +148,7 @@ export function withdrawnGraph(wd, social, socialWhy) {
   if (!wd.links.length) {
     title.textContent = "无撤回行是链接";
     box.appendChild(h('div', { class: 'empty', text:
-      `存档包含${plural(c.rows, "撤排", "撤回行")}并且它们都不是链接 `
+      `存档包含${plural(c.rows, "撤回记录", "撤回行")}并且它们都不是链接 `
       + "位于实时图形不再包含的两个实体之间，因此没有任何内容可以在其上绘制。" }));
     return handle;
   }
@@ -158,15 +158,15 @@ export function withdrawnGraph(wd, social, socialWhy) {
 
   title.textContent = social
     ? ` ${plural(c.links, 'link', 'links')}图退了，超过了${full(M.back.length)}直播的`
-    : `${plural(c.links, 'link', 'links')} the graph withdrew`;
+    : ` ${plural(c.links, 'link', 'links')}图撤了`;
   box.appendChild(note(
     `${full(edgeRows)} of the archive's ${full(c.rows)} rows were links, merged here into ${full(c.links)} lines, `
-    + `one per pair of entities, and ${full(c.facet_rows)} more qualified those links. ${full(c.gone_nodes)} of the `
-    + ` ${full(c.nodes)}实体在实时图表中的任何位置都没有留下任何行。另一个 `
-    + `${full(c.attribute_rows)} rows were attributes (titles, times, descriptions, handles) and are listed on the `
+    + `每对实体一个，而${full(c.facet_rows)}更限定这些链接。${full(c.gone_nodes)}的 `
+    + ` ${full(c.nodes)}实体在当前图谱中的任何位置都没有留下任何行。另一个 `
+    + ` ${full(c.attribute_rows)}行是属性（标题、时间、描述、句柄）并列在 `
     + "节点。单击一个节点即可读取它。"));
   if (!social) {
-    box.appendChild(note(`无法读取实时图表${socialWhy ? ' — ' + socialWhy : ''}，因此 `
+    box.appendChild(note(`无法读取当前图谱${socialWhy ? ' — ' + socialWhy : ''}，因此 `
       + "撤回链接是自己画的。"));
   }
 
@@ -216,11 +216,11 @@ export function withdrawnGraph(wd, social, socialWhy) {
       panel.appendChild(h('div', { class: 'card-note', text: "如何阅读此内容" }));
       panel.appendChild(keyList([
         ['grey', "实时图"],
-        ["红色节点", "实时图表中没有剩余行的实体"],
+        ["红色节点", "当前图谱中没有剩余行的实体"],
         ["暗节点", "已撤回链接末尾的活动实体"],
         ["红线", "与消失的实体一起撤回"],
         ["橙色虚线", "在仍然存在的两个实体之间撤回"],
-        ["节点尺寸", "商店中的行命名它"],
+        ["节点尺寸", "数据库中的行命名它"],
       ]));
 
       panel.appendChild(h('div', { class: 'card-note', text: `存档内容 ·${full(c.rows)}行` }));
@@ -240,19 +240,19 @@ export function withdrawnGraph(wd, social, socialWhy) {
     const w = node.withdrawn;
     const m = (w && w.meta) || {};
     panel.appendChild(h('div', { class: 'card-note', text: "选定节点" }));
-    panel.appendChild(h('h3', { text: node.label || '(unnamed)' }));
+    panel.appendChild(h('h3', { text: node.label || '（未命名）' }));
 
     const tags = h('div', { class: 'viz-legend' });
     tags.appendChild(h('span', {
       class: 'pill' + (node.role === 'gone' ? ' pill-critical' : ''),
-      text: node.role === 'back' ? 'live · no withdrawn row touches it' : ROLE_WORD[node.role],
+      text: node.role === 'back' ? "直播·无撤回记录触及它" : ROLE_WORD[node.role],
     }));
     const cls = m.class || (node.meta && node.meta.class) || (node.kind === 'owner' ? 'you' : node.kind);
     if (cls) tags.appendChild(h('span', { class: 'pill', text: cls }));
     panel.appendChild(tags);
 
     if (w) {
-      panel.appendChild(kv('rows left in the live graph', full(m.live_rows)));
+      panel.appendChild(kv("行", full(m.live_rows)));
       panel.appendChild(kv("行", full(m.archived_rows)));
       if (m.archived_rows) panel.appendChild(kv("撤回于", stamp(m.retracted_at)));
       if (w.kind === 'event') {
@@ -263,7 +263,7 @@ export function withdrawnGraph(wd, social, socialWhy) {
         if (m.dial_ins) panel.appendChild(kv("拨入号码", full(m.dial_ins)));
       }
       if (m.named === 'archive') {
-        panel.appendChild(note("上面的名字是从撤回的行中读取的；实时图表不再包含它。"));
+        panel.appendChild(note("上面的名字是从撤回的行中读取的；当前图谱不再包含它。"));
       }
 
       const attrs = Array.isArray(m.attributes) ? m.attributes : [];
@@ -279,7 +279,7 @@ export function withdrawnGraph(wd, social, socialWhy) {
       for (const l of mine.slice(0, PANEL_LINKS)) {
         const other = M.byId.get(String(l.source) === id ? String(l.target) : String(l.source));
         panel.appendChild(kv(
-          `${other ? other.label || '(unnamed)' : '—'}${l.state === 'cut' ? " ·既住" : ''}`,
+          `${other ? other.label || '（未命名）' : '—'}${l.state === 'cut' ? " ·既住" : ''}`,
           (l.meta.roles || []).join(', ')));
       }
       if (mine.length > PANEL_LINKS) panel.appendChild(note(`showing ${full(PANEL_LINKS)} of ${full(mine.length)}`));

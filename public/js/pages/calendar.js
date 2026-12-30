@@ -33,9 +33,9 @@ export const meta = {
   id: 'calendar',
   nav: "日历",
   group: "系统记录",
-  kicker: "前瞻层",
-  title: "您的图表保存您的会议，包括即将举行的会议：时间、地点以及受邀人员",
-  blurb: "对于每次会议，它都会保存时间、地点、受邀人员和拨入号码。许多会议都有其他人参与，他们可能不知道这些内容已被保存。",
+  kicker: "日程记录",
+  title: "Mac 保存了哪些日程？",
+  blurb: "图谱保存过去和即将发生的日程，包括时间、地点、受邀者和拨入号码。",
 };
 
 /* ---------- presentation helpers (no values, only shapes) ---------- */
@@ -53,7 +53,7 @@ const tight = kids => h('div', { class: 'grid-tight' }, kids.filter(Boolean));
 const dayLabel = iso => {
   const d = new Date(iso + 'T00:00:00Z');
   return Number.isNaN(d.getTime()) ? iso
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+    : d.toLocaleDateString('zh-CN', { day: '2-digit', month: 'short', timeZone: 'UTC' });
 };
 
 const trim = v => v.toFixed(1).replace(/\.0$/, '');
@@ -99,7 +99,7 @@ export async function render(root) {
   if (!d.capture || !d.events || !d.events.date_facets) {
     root.appendChild(h('div', { class: 'empty',
       text: "该设备的图表不包含日历层：没有事件带有开始时间，因此有 "
-          + 'is nothing forward-looking here to measure.' }));
+          + "在这里没有任何前瞻性可衡量。" }));
     return;
   }
 
@@ -135,20 +135,20 @@ export async function render(root) {
     statTile({
       label: "会散文人物",
       value: desc.chars,
-      sub: `${desc.rows_} descriptions · ${share1(desc.chars, denLit)} of the graph's readable text, `
+      sub: ` ${desc.rows_}描述 ·${share1(desc.chars, denLit)}图形的可读文本， `
          + `${share1(desc.chars, denAll)} of every object it stores`,
     }),
     statTile({
       label: "活动携带参加方式",
       value: d.links.events,
       sub: ` ${d.links.rows}总共链接 ·${d.links.dial_in_distinct}不同的拨入桥 `
-         + `across ${d.links.prefixes.length} country codes`,
+         + `跨${d.links.prefixes.length}国家代码`,
     }),
     statTile({
       label: "人的名字",
       value: att.people.length,
       sub: ` ${att.statements}关于${att.events_with_attendees}事件的邀请声明， `
-         + `owner excluded from the count; ${att.organisers.length} people ever organise one`,
+         + `所有者被排除在计数之外；${att.organisers.length}人曾经组织过一次`,
     }),
     statTile({
       label: "活动",
@@ -166,7 +166,7 @@ export async function render(root) {
     wide: true,
     title: "一切仍在前方，一小时又一小时",
     note: `每个计划的事件一行，因此每周会议每周出现一次。 `
-        + `Bar length is the number of people on the invitation; `
+        + `条形长度是邀请函上的人数； `
         + `${fwd.filter(r => !r.attendees).length} of the ${fwd.length} carry no attendee list at all and `
         + `画的没什么。${d.forward.with_links}带有加入链接或拨入。时间均为当地时间 `
         + `挂钟店内记录；该层中的每个日期方面都具有相同的时区 `
@@ -178,7 +178,7 @@ export async function render(root) {
       meta: clip(r.title, 60),
     })), { width: 1100, labelW: 190, rowH: 26, unit: " 人" }),
     table: tableView(
-      ['date', 'day', 'time', 'runs for', 'attendees', 'expected in the room', "加盟链接", 'title', 'from'],
+      ['date', 'day', 'time', "运行", 'attendees', 'expected in the room', "加盟链接", 'title', 'from'],
       fwd.map(r => [r.date, r.weekday, r.time || "全天", dur(r.minutes), r.attendees,
                     r.who.join(', ') || '—', r.conference_links, r.title, r.population])),
   }));
@@ -280,14 +280,14 @@ export async function render(root) {
         + `和相同字段是标记和 ID，而不是单词。该页面从不显示描述文字， `
         + `只有它的尺寸。`,
     chart: bars(topText.map(r => ({
-      label: clip(r.label, 22), value: r.chars, meta: `${r.rows_} rows · longest ${r.longest} chars`,
+      label: clip(r.label, 22), value: r.chars, meta: ` ${r.rows_}行 · 最长的${r.longest}字符`,
     })), { emphasis: descIdx, labelW: 160, width: 900 }),
     table: tableView(['predicate', 'label', 'rows', 'characters', 'longest'],
       topText.map(r => [r.predicate, r.label, full(r.rows_), full(r.chars), full(r.longest)])),
   }));
 
   const denRows = [
-    { label: 'of every object stored', chars: denAll },
+    { label: '全部已保存对象', chars: denAll },
     { label: "除了参考文献和日期之外的所有内容", chars: denRefs },
     { label: "仅可读文本", chars: denLit },
   ];
@@ -298,7 +298,7 @@ export async function render(root) {
         + `层（${full(denAll)}），减去实体引用和序列化日期 `
         + `(${full(denRefs)})，并且仅针对可读文本 - 参考文献、本体代码、不透明 `
         + `代币和日期全部删除 (${full(denLit)})。份额随分母移动，因此 `
-        + `figure for it means nothing without one; the most cautious reading is the smallest bar.`,
+        + `数字没有它就没有任何意义；最谨慎的阅读是最小的条。`,
     chart: bars(denRows.map(r => ({
       label: r.label, value: Number(share(desc.chars, r.chars).toFixed(1)),
       meta: `${full(desc.chars)} of ${full(r.chars)} characters`,
@@ -317,20 +317,20 @@ export async function render(root) {
     chart: columns(buckets.map(b => ({
       label: compact(b.floor), value: b.events, sub: `${b.floor}–${b.floor + b.step - 1} chars`,
     }))),
-    table: tableView(['length (characters)', 'descriptions'],
+    table: tableView(["长度（字符）", 'descriptions'],
       buckets.map(b => [`${full(b.floor)}–${full(b.floor + b.step - 1)}`, b.events])),
   }));
 
   const authSegs = [
-    { key: 'other', label: "店主送的", color: SERIES(0) },
-    { key: 'owner', label: 'sent by the owner', color: SERIES(1) },
+    { key: 'other', label: "设备所有者送的", color: SERIES(0) },
+    { key: 'owner', label: "业主发送", color: SERIES(1) },
     { key: 'unattributed', label: "未记录发件人", color: 'var(--text-muted)' },
   ].filter(s => auth[s.key].events > 0);
 
   root.appendChild(figure({
     wide: true,
     title: "邀请函是谁发出的",
-    note: `iKnow can see who sent each invitation, not who wrote its text. `
+    note: `iKnow 可以查看每个邀请的发送者，而不是其文本的撰写者。 `
         + `${auth.other.events} of the ${desc.rows_} events with a description were sent by someone other `
         + `比你（${d.authorship.distinct_senders}不同的发送者），用${full(auth.other.chars)}  `
         + `字符；您发送了${auth.owner.events}和${full(auth.owner.chars)}。所以 `
@@ -440,7 +440,7 @@ export async function render(root) {
     note: ` ${ven.distinct_labels}${ven.events}事件中的不同位置。 `
         + ` ${ven.kinds.url + ven.kinds.url_inside}包含一个链接。${ven.kinds.place}没有链接，iKnow `
         + `将这些视为地点；下图对它们进行了排名。该图还包含${ven.places.length}  `
-        + `place entities for these events, and ${ven.named_place_entities} of the ${ven.place_entities} `
+        + `为这些事件放置实体，${ven.named_place_entities}为${ven.place_entities}  `
         + `在全图中的位置都有一个名字。`,
     legend: legend(venKinds.map((k, i) => ({ label: k.label, color: SERIES(i) }))),
     chart: h('div', {}, [
@@ -474,7 +474,7 @@ export async function render(root) {
         + `虚拟会议场（${lk.carriers.map(c => c.predicate).join(', ')}）。检查而不是声称： `
         + ` ${lk.dial_in_distinct}不同的拨入号码逐位比较 `
         + ` ${full(pools)}从消息存储中提取的电话句柄，图表自己的联系人句柄 `
-        + `和捆绑包中的每个地址簿，并匹配${hits}。 `
+        + `和数据副本中的每个地址簿，并匹配${hits}。 `
         + (hits === 0 ? `没有一个与这里的人的号码匹配。` : `那些${hits}匹配一个人的号码。`),
     legend: legend(lk.schemes.map((s, i) => ({ label: s.scheme, color: SERIES(i) }))),
     chart: h('div', {}, [
@@ -488,7 +488,7 @@ export async function render(root) {
       bars(lk.prefixes.map(p => ({ label: p.prefix, value: p.numbers })),
         { labelW: 80, rowH: 26, unit: " 号码" }),
     ]),
-    table: tableView(["对照", "泳池手柄", "拨入号码匹配"],
+    table: tableView(["对照", "泳池通信标识符", "拨入号码匹配"],
       cross.map(p => [p.pool.replace(/_/g, ' '), full(p.size), p.matches])),
   }));
 
@@ -526,7 +526,7 @@ export async function render(root) {
       title: "此 Mac 上的日历数据库，位于图表旁边",
       note: `此计算机上的日历数据库保存正在运行的${full(src.events)}事件定义 `
           + ` ${src.first_event}至${src.last_event}，其中${full(src.description_chars)}字符为 `
-          + `description over ${full(src.with_description)} of them, ${full(src.participants)} participant `
+          + `描述超过${full(src.with_description)}其中，${full(src.participants)}参与者 `
           + `rows and ${full(src.identities)} identities across ${src.domains} mail domains. The graph's `
           + `EventKit references match it ${ek.resolved} of ${ek.tokens} times, with `
           + ` ${ek.ambiguous}含糊不清。 iKnow 在该数据库中找不到图表的其他总体。 `
@@ -536,21 +536,21 @@ export async function render(root) {
           + `声称：两者分开绘制是因为它们是两个不同的语料库，并且有重叠 `
           + `对一个群体。`,
       chart: h('div', {}, [
-        h('p', { class: 'card-note chart-label', text: 'calendar events' }),
+        h('p', { class: 'card-note chart-label', text: "日历事件" }),
         bars([
           { label: "日历数据库中的", value: graphEvents },
-          { label: 'in the calendar database', value: src.events },
+          { label: '日历数据库中的记录', value: src.events },
         ], { labelW: 200, rowH: 26, unit: " 事件" }),
         h('p', { class: 'card-note chart-label', text: "描述特点" }),
         bars([
           { label: "日历数据库中的", value: graphChars },
-          { label: 'in the calendar database', value: src.description_chars },
+          { label: '日历数据库中的记录', value: src.description_chars },
         ], { labelW: 200, rowH: 26 }),
       ]),
       table: tableView(['measure', "图形日历层", "日历数据库"], [
         ['events', full(graphEvents), full(src.events)],
         ["描述特点", full(graphChars), full(src.description_chars)],
-        ['events with a description', full(desc.rows_), full(src.with_description)],
+        ["事件及其描述", full(desc.rows_), full(src.with_description)],
         ["活动", full(d.links.events), full(src.with_conference)],
         ["捕获线前方", full(d.forward.event_dates),
          ` ${full(src.forward_events)}定义 ·${full(src.forward_occurrences)}出现`],
@@ -562,7 +562,7 @@ export async function render(root) {
     root.appendChild(figure({
       title: "图表背后的日历数据库",
       chart: h('div', { class: 'empty',
-        text: "该捆绑包中不存在源日历存储，因此上面的图形层无法 "
+        text: "该数据副本中不存在源日历存储，因此上面的图形层无法 "
             + "是根据它所建立的日历来测量的。" }),
     }));
   }

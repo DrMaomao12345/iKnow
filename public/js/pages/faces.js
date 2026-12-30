@@ -35,11 +35,9 @@ export const meta = {
   id: 'faces',
   nav: "人脸索引",
   group: "系统推断",
-  kicker: "照片人脸簇",
-  title: "您的 Mac 会保留照片库中人物的脸部索引",
-  blurb: "将图中的人绑定到 Photos 中的人脸簇的引用是明文， "
-       + "不是哈希，因此 iKnow 可以通过一个字符串比较将它们连接起来。此页统计有多少个 "
-       + 'those faces have a name, and draws who appears in photos with whom (iKnow’s analysis).',
+  kicker: "照片中的人物",
+  title: "Mac 如何将照片中的脸与人物关联？",
+  blurb: "照片应用把相似的人脸归为同一簇。图谱通过明文标识符引用这些人脸簇，有些还可以关联到通讯录或通信记录。",
 };
 
 /* ---------- formatting only. No value is written in this file. ---------- */
@@ -118,14 +116,14 @@ export async function render(root) {
       value: f.total,
       label: "人脸簇参考，指向不在这里的照片库",
       detail: "参考文献、它们的形状和它们的分辨率机制仍然可读。 "
-            + "他们指向的所有内容都存在于照片库中，而该捆绑包中没有 "
+            + "他们指向的所有内容都存在于照片库中，而该数据副本中没有 "
             + "具有簇大小、共现网络、生物识别列和 "
             + "记忆全部不可用，不是空的。",
     }));
     root.appendChild(sectionIdentifier(d, an));
     root.appendChild(h('div', { class: 'grid' }, [
       h('div', { class: 'card' }, [
-        h('div', { class: 'card-head' }, [h('h3', { text: "照片库不在此捆绑包中" })]),
+        h('div', { class: 'card-head' }, [h('h3', { text: "照片库不在此数据副本中" })]),
         note("此点以下的每个面板都直接读取照片库：簇大小、 "
            + "人脸共现图、软生物特征列、位置列、 "
            + "月卷、回忆和场景分类器。它们都无法计算 "
@@ -143,7 +141,7 @@ export async function render(root) {
     detail: `${full(f.total)}的每一个参考都解析到照片库中 — `
           + `标识符为明文，匹配率为${pct(f.resolved_in_photos, f.total)}。 `
           + `该图无法说出他们中的任何一个：${full(f.named_in_graph)}携带一个 `
-          + `name in the graph, ${full(f.named_in_photos)} ${isAre(f.named_in_photos)} named inside `
+          + `，里面命名为${full(f.named_in_photos)}${isAre(f.named_in_photos)} `
           + `Photos` + (f.named_anywhere === f.named_in_graph && f.named_anywhere === f.named_in_photos
               ? `, and the two sets are the same ${clusterWord(f.named_anywhere)}.`
               : `; ${full(f.named_anywhere)} ${clusterWord(f.named_anywhere)} carry a name in either.`),
@@ -151,18 +149,18 @@ export async function render(root) {
 
   root.appendChild(h('div', { class: 'grid grid-tight' }, [
     statTile({
-      label: 'face clusters referenced by the graph',
+      label: "知识图谱引用的人脸簇",
       value: f.total,
       sub: `out of ${full(cl.person_rows)} clusters Photos holds, `
          + ` ${full(cl.with_faces)}其中至少有一张面`,
     }),
     statTile({
-      label: "带有可拨手柄的",
+      label: "带有可拨通信标识符的",
       value: f.steps.find(x => x.key === 'handle').n,
       sub: `和${full(f.steps.find(x => x.key === 'card').n)}带有联系人卡参考`,
     }),
     statTile({
-      label: 'faces detected and stored',
+      label: "已识别并保存的人脸",
       value: cl.face_rows,
       sub: ` ${full(cl.faces_clustered)}分配到一个集群， `
          + ` ${full(cl.faceprints.n)}带有存储的脸部指纹 (${bytes(cl.faceprints.bytes)})`,
@@ -221,7 +219,7 @@ export async function render(root) {
 
 function sectionIdentifier(d, an) {
   const box = h('div');
-  box.appendChild(h('h2', { class: 'rule', text: 'The face reference is plaintext, not a hash' }));
+  box.appendChild(h('h2', { class: 'rule', text: "图谱以明文保存人脸引用" }));
 
   const car = d.carriers.filter(c => c.present);
   const carrierRows = car.map(c => ({
@@ -235,7 +233,7 @@ function sectionIdentifier(d, an) {
 
   box.appendChild(grid([
     figure({
-      title: "每个带有该标识符的商店，以及是否解析",
+      title: "每个带有该标识符的数据库，以及是否解析",
       note: an
         ? `现已测量：所有${full(an.values)}均不同 `
         + `identifiers are ${an.lengths.join(' / ')} characters drawn from a `
@@ -249,11 +247,11 @@ function sectionIdentifier(d, an) {
         : "该图中不存在人脸簇参考。",
       chart: carrierRows.length
         ? bars(carrierRows, { width: 760, labelW: 190, rowH: 34, unit: " 已解决" })
-        : h('div', { class: 'empty', text: "此捆绑包中没有商店带有面部参考" }),
+        : h('div', { class: 'empty', text: "此数据副本中没有数据库带有面部参考" }),
       table: tableView(
         ['store', 'table', "行承载它", "独特标识符", "存储表格", "在照片中解析"],
         d.carriers.map(c => [c.store, c.table, full(c.rows), full(c.identifiers),
-                             full(c.forms), c.present ? full(c.resolved) : "商店缺席"])),
+                             full(c.forms), c.present ? full(c.resolved) : "数据库缺席"])),
     }),
     figure({
       title: "值由什么组成",
@@ -271,12 +269,12 @@ function sectionIdentifier(d, an) {
       chart: an ? anatomyCard(an) : h('div', { class: 'empty', text: "没什么可描述的" }),
       table: an ? tableView(['property', 'measured'], [
         ["独特标识符", full(an.values)],
-        ['length in characters', an.lengths.join(' / ')],
+        ["字符长度", an.lengths.join(' / ')],
         ["字母表", an.charset],
         ["字母大小", ` ${full(an.charset_size)}（base64 使用${full(an.base64_alphabet_size)}）`],
         ["标识符部分", ` ${an.head_len.join('/')}字符，${full(an.heads_distinct)}不同`],
-        ["常数范围后缀", `${full(an.scope_len)} chars, ${full(an.scopes_distinct)} distinct value`],
-        ['bytes from a base64 decode', an.b64_decoded_bytes.join(' / ')],
+        ["常数范围后缀", ` ${full(an.scope_len)}字符，${full(an.scopes_distinct)}不同值`],
+        ["字节", an.b64_decoded_bytes.join(' / ')],
         ["字节", full(an.sha256_bytes)],
       ]) : null,
     }),
@@ -307,7 +305,7 @@ function sectionIdentifier(d, an) {
           + `更多关于同一主题的内容，位于“${d.namespace.predicate_label}”和下 `
           + `"${d.namespace.identifier_label}". `
           + (layerRows.length === 1
-              ? `All of it sits in the ${layerRows[0].layer} layer, and none of it in a retracted one.`
+              ? `所有这些都位于${layerRows[0].layer}层中，并且没有一个位于缩回层中。`
               : ` ${full(retracted)}是回缩层。`),
       chart: bars(facetRows, { width: 760, labelW: 170, rowH: 32, unit: " 独特" }),
       table: tableView(['facet', 'label', 'rows', "独特的价值观", 'subjects', 'confidence', "摄取源"],
@@ -372,7 +370,7 @@ function anatomyCard(an) {
 
 function sectionFunnel(d, f, cl) {
   const box = h('div');
-  box.appendChild(h('h2', { class: 'rule', text: 'How many of the faces it can name' }));
+  box.appendChild(h('h2', { class: 'rule', text: "多少张脸可以对应到姓名" }));
 
   const steps = f.steps;
   const chain = steps.map(x => ({
@@ -412,10 +410,10 @@ function sectionFunnel(d, f, cl) {
       title: "触发哪个名称谓词（如果有）",
       note: `该图具有三个可以保存显示名称的谓词。跨越 `
           + ` ${full(f.total)}扎脸的人，这是每个人出现的频率。 `
-          + `Inside the photo library itself the picture is the same: `
+          + `照片库本身的图片是相同的： `
           + `${full(cl.named_in_photos)} of ${full(cl.person_rows)} clusters carry a typed-in name, `
           + `和${full(cl.with_contact_dict)}携带可桥接到联系人的字典 `
-          + `card. The naming machinery is built, wired and idle.`,
+          + `卡。命名机器已建成、已连接并处于闲置状态。`,
       chart: bars(f.per_name_predicate.map(p => ({
         label: `${p.label} (${p.predicate})`,
         value: p.subjects,
@@ -427,7 +425,7 @@ function sectionFunnel(d, f, cl) {
     figure({
       title: "它对他们说了些什么",
       note: ` ${full(kinds.length)}谓词${s(kinds.length)}对${full(f.total)}进行分类  `
-          + `面装人；该图表显示值${kinds.length === 1 ? 'it holds' : 'they hold'}。`,
+          + `面装人；该图表显示值${kinds.length === 1 ? "它持有" : "他们持有"}。`,
       chart: bars(kinds.flatMap(k => k.values.map(v => ({
         label: `${k.label}: ${v.value}`,
         value: v.n,
@@ -482,7 +480,7 @@ function sectionNetwork(d, net) {
         + `节点从库中读取，因此在您请求之前它会关闭。表视图 `
         + `lists the ${EDGE_ROWS} heaviest edges of ${full(net.links.length)}.`,
     legend: legend([
-      { label: 'referenced by the graph', color: ACCENT },
+      { label: "知识图谱已引用", color: ACCENT },
       { label: "只有照片库才知道", color: MUTED },
     ]),
     chart: holder,
@@ -561,7 +559,7 @@ function sectionNetwork(d, net) {
       + `这个阈值`
       + (partners.length > PARTNER_ROWS ? `, the ${PARTNER_ROWS} heaviest listed below` : '')
       + `. ${n.referenced ? "该图指向该簇。" : "图中从未提到过这个簇。"}`
-      + `${n.named ? ' It carries a name inside Photos.' : ''}`));
+      + `${n.named ? " 它在照片中带有一个名称。" : ''}`));
       panel.appendChild(h('button', {
         class: 'ghost', type: 'button', text: `疏散星团${tag(n)}→ 它的照片以及它与谁一起出现`,
         onclick: () => openCluster(n.id),
@@ -599,15 +597,15 @@ function sectionNetwork(d, net) {
       ]),
       note: `${top.length}${full(net.links.length)}边缘最重，由多少张照片组成 `
           + `成对共用。重缘是一家人，是情侣，是同事 `
-          + `拍在旁边——推断没有名字，没有手柄，也没有日历条目。 `
+          + `拍在旁边——推断没有名字，没有通信标识符，也没有日历条目。 `
           + `突出显示至少一端是图形引用的簇的地方。`,
       chart: bars(top, { width: 760, labelW: 150, rowH: 26,
                          valueFmt: counted('photograph', 'photographs') }),
       table: tableView(['pair', "分享照片"], top.map(t => [t.label, full(t.value)])),
     }),
     d.messaging ? figure({
-      title: "同一捆绑包中的两个社交网络",
-      note: `两者都是单独从元数据重建的。消息商店覆盖${full(d.messaging.handles)}人 `
+      title: "同一数据副本中的两个社交网络",
+      note: `两者都是单独从元数据重建的。消息数据库覆盖${full(d.messaging.handles)}人 `
           + ` ${full(d.messaging.messages)}消息。照片库位置 `
           + ` ${full(net.nodes.length)}与别人同框的人。不同 `
           + `分母 — 句柄是地址，簇是面 — 因此显示了米 `
@@ -621,7 +619,7 @@ function sectionNetwork(d, net) {
         meter({
           value: d.messaging.handles,
           max: Math.max(net.nodes.length, d.messaging.handles),
-          label: `${full(d.messaging.handles)} handles exchanged at least one message`,
+          label: ` ${full(d.messaging.handles)}处理交换的至少一条消息`,
         }),
         meter({
           value: d.funnel.total,
@@ -632,7 +630,7 @@ function sectionNetwork(d, net) {
       table: tableView(['network', "人达到", "构建自"], [
         ["合照亮相", full(net.nodes.length), "集群面孔共享照片"],
         ['messaging', full(d.messaging.handles), "处理至少一条消息"],
-        ['graph face references', full(d.funnel.total), "跨商店参考"],
+        ["图形面参考", full(d.funnel.total), "跨数据库参考"],
       ]),
     }) : null,
   ]));
@@ -663,15 +661,15 @@ function sectionClusters(d, cl) {
       note: `Showing the ${Math.min(cl.cap, cl.with_faces)} largest of ${full(cl.with_faces)} `
           + `簇至少包含一个面；该表列出了相同的上限集。尺寸是 `
           + `从面部行本身进行计数，而不是从库保留的缓存计数中进行计数 `
-          + `alongside — that cache can disagree, and the next panel measures by how much. `
+          + `并列——缓存可能不一致，下一个面板会衡量多少。 `
           + ` ${full(cl.referenced)}由图表引用，并且是 `
           + `突出显示；该图未引用其余部分。这里最大的集群跨越 `
           + (spanStart ? `${day(spanStart)} to ${day(spanEnd)}` : "未知时期")
           + `, so a cluster builds up over time. Click a bar to open the `
-          + `cluster: what Photos calls the person, what the graph binds it to, the photographs `
-          + `it appears in, and who it appears with.`,
+          + `集群：照片如何称呼人物、图表将其绑定到什么、照片 `
+          + `中，以及与谁一起出现。`,
       legend: legend([
-        { label: 'referenced by the graph', color: ACCENT },
+        { label: "知识图谱已引用", color: ACCENT },
         { label: "照片库", color: MUTED },
       ]),
       chart: bars(rows, { width: 1120, labelW: 110, rowH: 26,
@@ -707,12 +705,12 @@ function sectionClusters(d, cl) {
         }),
         meter({
           value: cl.faces_clustered, max: cl.face_rows,
-          label: `${full(cl.faces_clustered)} of ${full(cl.face_rows)} detected faces reached a cluster at all`,
+          label: ` ${full(cl.faces_clustered)}中的${full(cl.face_rows)}检测到的人脸完全达到一个簇`,
         }),
         meter({
           value: cl.faceprints.n, max: cl.face_rows,
           label: `${full(cl.faceprints.n)} of ${full(cl.face_rows)} faces carry a stored faceprint `
-               + `(${bytes(cl.faceprints.bytes)} of biometric template)`,
+               + `（生物识别模板的${bytes(cl.faceprints.bytes)}）`,
         }),
       ]),
       table: tableView(['measure', 'count', 'denominator', 'share'], [
@@ -730,11 +728,11 @@ function sectionClusters(d, cl) {
         { label: "码零", color: MUTED },
       ]),
       note: `Photos 在每个簇上保留一个数字确认码。没有标签表 `
-          + `代码在此捆绑包中提供，非零代码可能意味着有人确认了该集群 `
+          + `代码在此数据副本中提供，非零代码可能意味着有人确认了该集群 `
           + `或图表所做的。在图表引用的${full(cl.referenced)}集群中， `
           + ` ${full(confirmed)}携带非零代码。`,
       chart: bars(cl.verified_referenced.map(v => ({
-        label: `confirmation code ${full(v.code)}`,
+        label: `确认码${full(v.code)} `,
         value: v.n,
         meta: `of ${full(cl.referenced)} referenced clusters`,
         color: v.code ? ACCENT : MUTED,
@@ -765,7 +763,7 @@ function sectionCache(cl) {
     figure({
       title: "缓存计数和实际计数，差异最大的地方",
       legend: legend([
-        { label: 'referenced by the graph', color: ACCENT },
+        { label: "知识图谱已引用", color: ACCENT },
         { label: "照片库", color: MUTED },
       ]),
       note: `照片库保留每个簇行的面部计数。与真实情况不符 `
@@ -786,9 +784,9 @@ function sectionCache(cl) {
     }),
     figure({
       title: "分歧有多广泛",
-      note: `Reading the cached column instead of counting the join would misstate `
+      note: `读取缓存列而不是计算连接会出现错误状态 `
           + `${pct(c.disagree, cl.person_rows)} of the cluster rows in this library: `
-          + `${full(c.disagree_under)} too low and ${full(c.disagree_over)} too high.`,
+          + ` ${full(c.disagree_under)}太低，${full(c.disagree_over)}太高。`,
       chart: meter({
         value: c.disagree, max: cl.person_rows,
         label: `${full(c.disagree)} of ${full(cl.person_rows)} cluster rows carry a count that differs`,
@@ -843,10 +841,10 @@ function sectionBiometrics(b) {
           + `此页未列出值，其原因是可测量的而不是 `
           + `squeamish: `
           + (b.label_table
-              ? `the only label table in this store holds ${full(b.label_table.rows)} code rows and `
+              ? `该存储中唯一的标签表包含${full(b.label_table.rows)}代码行和 `
               + ` ${full(b.label_table.aliased)}带有人类可读的别名， `
-              : "此捆绑包中的任何地方都没有标签表， ")
-          + `so every one of these codes is an integer whose meaning is not written down here. A `
+              : "此数据副本中的任何地方都没有标签表， ")
+          + `所以这些代码每一个都是一个整数，这里不写其含义。一个 `
           + `人口统计数据将是这个页面发明的数字 `
           + `的意思。能力就是值得一看的东西，能力就是架构。`,
       legend: legend([
@@ -865,10 +863,10 @@ function sectionBiometrics(b) {
     figure({
       title: "每个面值到达集群的频率",
       note: `脸上的价值是一回事；集群上的一个值（即人）是另一个。 `
-          + `Across ${full(b.person_rows)} clusters, the fullest cluster-level column carries a value on `
+          + `在${full(b.person_rows)}集群中，最完整的集群级列的值是 `
           + ` ${full(Math.max(0, ...b.per_person.map(p => p.computed)))}，来自 `
-          + `${full(b.block ? b.block.any : 0)} analysed faces. Whether the step that fills them has run `
-          + `is not something iKnow can tell from here.`
+          + ` ${full(b.block ? b.block.any : 0)}分析面孔。填充它们的步骤是否已运行 `
+          + `不是 iKnow 可以从这里判断出来的。`
           + (b.flags.length
               ? ` ${full(b.flags.length)}正品布尔型${s(b.flags.length)}${b.flags.length === 1 ? 'is' : 'are'}  `
               + `不属于此部分，与${b.flags.length === 1 ? 'is' : 'are'}分开计算：零表示“否”，而不是“未知”。`
@@ -899,7 +897,7 @@ function sectionGeography(g) {
   box.appendChild(grid([
     figure({
       title: allDead || !g.with_latitude
-        ? 'No photo locations in this library'
+        ? "该库中没有照片位置"
         : `${full(g.with_latitude)} of ${full(g.assets)} photographs carry a latitude in the valid range`,
       note: allDead
         ? `${full(g.columns.length)}坐标列${s(g.columns.length)}iKnow 检查的每一个都保存在 `
@@ -939,7 +937,7 @@ function sectionTimeline(timeline) {
   if (!timeline.length) {
     box.appendChild(h('div', { class: 'grid' }, [h('div', { class: 'card' }, [
       h('div', { class: 'card-head' }, [h('h3', { text: "该库中没有带日期的照片" })]),
-      note("不是平静的一年 - 商店中没有资产带有创建日期，因此没有时间 "
+      note("不是平静的一年 - 数据库中没有资产带有创建日期，因此没有时间 "
          + "轴绘制。"),
     ])]));
     return box;
@@ -960,14 +958,14 @@ function sectionTimeline(timeline) {
       note: ` ${full(totals.assets)}未销毁的资产，其中${full(totals.videos)}视频，跨越 `
           + ` ${full(populated)}月${s(populated)}可以容纳任何东西 — 绘制满 `
           + `${full(dense.length)}-month span so the empty months read as empty rather than being `
-          + `closed up. The busiest month holds ${full(peak.assets)} assets. Volume and the number `
+          + `收盘。最繁忙的月份持有${full(peak.assets)}资产。体积及数量 `
           + `在不同尺度上是不同的度量，所以它们是两个 `
           + `图表，不是一张有两个轴的图表。`,
       chart: columns(dense.map(r => ({
         label: r.month, value: r.assets,
         sub: r.videos ? `${full(r.videos)} video${s(r.videos)}` : '',
       })), { width: 1120, labelEvery: 12, color: ACCENT }),
-      table: tableView(['month', 'assets', 'videos', 'assets containing a face', "不同的簇"],
+      table: tableView(['month', 'assets', 'videos', "包含脸部的资产", "不同的簇"],
         timeline.map(r => [r.month, full(r.assets), full(r.videos),
                            full(r.assets_with_face), full(r.people)])),
     })));
@@ -985,7 +983,7 @@ function sectionTimeline(timeline) {
         color: ACCENT,
         points: dense.map(r => ({ x: monthTs(r.month), y: r.people })),
       }], { width: 1120, height: 230, xFmt: month, area: true }),
-      table: tableView(['month', "不同的簇", 'assets containing a face'],
+      table: tableView(['month', "不同的簇", "包含脸部的资产"],
         timeline.map(r => [r.month, full(r.people), full(r.assets_with_face)])),
     })));
   return box;
@@ -1008,7 +1006,7 @@ function sectionMemories(m) {
       wide: true,
       title: "自动生成的回忆（按类别）",
       note: ` ${full(m.total)}记忆，${full(m.titled)}其中带有机器编写的标题。 `
-          + `类别代码是数字，因为此捆绑包中没有提供它们的标签表，因此 `
+          + `类别代码是数字，因为此数据副本中没有提供它们的标签表，因此 `
           + `页面上没有提及他们的名字。 `
           + (m.viewed_rows === 0 && m.played_rows > 0
               ? `视图计数器每行读数为零，但这些内存的${full(m.played_rows)} `
@@ -1027,12 +1025,12 @@ function sectionMemories(m) {
     figure({
       title: "他们发生了什么",
       note: `信息信号是记录人类反应的信号。 `
-          + `${full(m.rejected_rows)} of ${full(m.total)} Memories were rejected, `
+          + ` ${full(m.rejected_rows)}的${full(m.total)}记忆被拒绝， `
           + ` ${full(m.played_rows)}，共享了${full(m.shared_rows)}，并且 `
           + ` ${full(m.with_view_date)}带有最后查看日期。 `
           + (m.curated
               ? `他们通过以下方式策划了${full(m.curated.assets)}不同的照片 `
-              + `${full(m.curated.links)} links — the same photographs, re-cut into `
+              + ` ${full(m.curated.links)}链接 — 相同的照片，重新剪切成 `
               + `${full(m.curated.memories)} stories.`
               : ''),
       chart: h('div', {}, [
@@ -1069,7 +1067,7 @@ function sectionScenes(sc) {
     color: ACCENT,
   }));
   const sentinels = sc.sentinels.map(t => ({
-    label: `code ${full(t.scene)}`,
+    label: `代码${full(t.scene)} `,
     value: t.assets,
     meta: `within ${full(sc.int32_max - t.scene)} of the 32-bit maximum — a derived class, not a scene`,
     color: SECOND,
@@ -1086,9 +1084,9 @@ function sectionScenes(sc) {
           + `路径不返回任何内容，这很明显 - 它返回 `
           + ` ${full(sc.naive.rows)}相对于正确的${full(sc.naive.assets)}资产行 `
           + ` ${full(sc.linked.rows)}排在${full(sc.linked.assets)}之上，看起来似乎合理 `
-          + `answer about the wrong photographs. Showing the top ${Math.min(sc.cap, sc.real_pairs)} `
+          + `回答一下照片错误。显示顶部${Math.min(sc.cap, sc.real_pairs)}  `
           + `of ${full(sc.real_pairs)} real scene/type pairs. The codes stay numeric because no `
-          + `场景分类包含在此捆绑包中。`,
+          + `场景分类包含在此数据副本中。`,
       legend: legend([
         { label: "场景类", color: ACCENT },
         { label: "派生/哨兵代码，分开保存", color: SECOND },
@@ -1115,7 +1113,7 @@ function sectionScenes(sc) {
                 + ` ${full(sc.attr_assets)}资产 — 这就是为什么错误的连接看起来是正确的： `
               : `The bridge table holds ${full(sc.attr_rows)} rows over ${full(sc.attr_assets)} assets. `
                 + `错误的连接看起来仍然是正确的： `)
-          + `the identifiers are dense integers in the same range, so they match, just not with the `
+          + `标识符是同一范围内的密集整数，因此它们匹配，只是不匹配 `
           + `photograph you meant. ${full(sc.sentinel_pairs)} of the ${full(sc.pairs)} pairs above `
           + `阈值是挤满带符号 32 位范围顶部的代码；他们达到 `
           + ` ${full(sc.sentinel_assets)}拍摄并拥有任何天真的排名的头， `
@@ -1123,7 +1121,7 @@ function sectionScenes(sc) {
       chart: bars([
         { label: "正确的两跳连接", value: sc.linked.assets, meta: "清晰照片", color: ACCENT },
         { label: "短路径，错误答案", value: sc.naive.assets, meta: "清晰照片", color: SECOND },
-        { label: 'photographs in the library', value: sc.attr_assets, meta: 'assets with an analysis row', color: MUTED },
+        { label: "图书馆里的照片", value: sc.attr_assets, meta: "资产", color: MUTED },
       ], { width: 1120, labelW: 240, rowH: 32,
            valueFmt: counted('photograph', 'photographs') }),
       table: tableView(['path', "行", "清晰照片"], [

@@ -18,6 +18,7 @@
  */
 
 import { api } from '../app.js';
+import { chartLabel } from '../chart-labels.js';
 import { h, legend, keyList, full, pct, day, SERIES, showTip, hideTip } from '../viz.js';
 import { forceGraph } from '../force.js';
 import { openCluster, faceCrop, nodeFace } from '../facedrawer.js';
@@ -89,15 +90,15 @@ const COLOUR = {
   other: 'var(--text-muted)',
 };
 const RELATION_WORD = {
-  you: 'you',
-  group: "商店作为实体持有的一组",
-  family: "系列，得分",
-  close: "得分接近你",
-  org: 'employer',
+  you: "你",
+  group: "数据库记录的群组",
+  family: "推断为家人",
+  close: "推断为亲近的人",
+  org: "雇主",
   chat: "群聊",
   event: "事件",
-  record: "另一条记录：一个地方、一个应用程序……",
-  other: "已知，得分不接近",
+  record: "地点、应用等记录",
+  other: "其他人物",
 };
 
 /* An entity only the retraction archive holds is coloured by what it is, as the
@@ -177,7 +178,7 @@ function more(label, page) {
 function cannot(title, what, why, page) {
   return card(title, [
     h('div', { class: 'empty', text: `The ${what} could not be read on this device${why ? ' — ' + why : ''}.` }),
-    page ? more("无论如何打开视图", page) : null,
+    page ? more("打开详情页", page) : null,
   ]);
 }
 
@@ -211,7 +212,7 @@ function collapse(leaves, twinsOf) {
 }
 
 /** The collapsed groups as the store holds them: "a x · b = c y". */
-const scoreLine = groups => groups.map(g => `${g.labels.join(' = ')} ${score(g.score)}`).join(' · ');
+const scoreLine = groups => groups.map(g => `${g.labels.map(chartLabel).join(' = ')} ${score(g.score)}`).join(' · ');
 
 /* ---------- what the graph, the panel and the cards share ---------- */
 
@@ -348,14 +349,12 @@ function graphCard(social, F, why, wd) {
   const W = withdrawnLayer(social, wd);
   const peopleInGraph = social.nodes.filter(n => (n.kind === 'person' || n.kind === 'owner')
                                                  && !(n.meta && n.meta.scorecard_only)).length;
-  head.appendChild(h('h1', { class: 'home-title', text:
-    `${plural(peopleInGraph, 'person', 'people')}, ${plural(c.records, "事件及其他记录", "事件及其他记录")}, `
-    + `${plural(c.orgs, 'employer', 'employers')} and `
-    + ` ${plural(c.explicit_groups, 'stored group', "存储组")}— 因为这台 Mac 上的商店将它们链接起来` }));
-  head.appendChild(note("刚刚直播。颜色是每个节点对您的意义：存储的组为红色， "
-    + "的家庭和亲密程度由 iKnow 的亲属记分卡规则决定。 Size 是商店名称中有多少行 "
-    + "吧。点击某个节点，可以读取该节点的记录；拖动至固定，双击取消固定；捏合或 ⌘ 滚动进行缩放， "
-    + "或使用其角落的按钮。"));
+  head.appendChild(h('h1', { class: 'home-title', text: '这台 Mac 的关系图谱' }));
+  head.appendChild(note(
+    `${full(peopleInGraph)} 位人物、${full(c.records || 0)} 条日程及其他记录、`
+    + `${full(c.orgs || 0)} 个雇主、${full(c.explicit_groups || 0)} 个群组。`
+    + '节点越大，相关记录越多。点击节点查看详情，拖动可固定，双击可取消固定。'
+    + '捏合、按住 ⌘ 滚动或使用图中的按钮可以缩放。'));
   box.appendChild(head);
 
   /* -- the key, with live counts; a hidden layer says so rather than vanishing -- */
@@ -378,7 +377,7 @@ function graphCard(social, F, why, wd) {
   const legendRows = () => RELATIONS
     .filter(r => roleCount(r))
     .map(r => ({
-      label: `${RELATION_WORD[r]} · ${full(roleCount(r))}${hiddenRelation(r) ? ' · hidden' : ''}`,
+      label: `${RELATION_WORD[r]} · ${full(roleCount(r))}${hiddenRelation(r) ? ' · 已隐藏' : ''}`,
       color: COLOUR[r],
     }));
   const makeLegend = () => {
@@ -401,12 +400,9 @@ function graphCard(social, F, why, wd) {
   const rulesNote = () => {
     if (!scorecardOn() || !(roleCount('family') || roleCount('close'))) return h('div');
     return h('p', { class: 'card-note' }, [
-      h('span', { class: 'pill pill-ours', text: "iKnow的分析",
-                  title: "页面加载时由 iKnow 根据商店的行计算得出；商店里什么都没有" }),
-      document.createTextNode(" “家庭”和“亲密”是iKnow的规则，不是商店持有的标签， "
-        + "和记分卡不应用其自身的削减。家庭：某一列中任何高于零的分数 "
-        + "命名特定的亲属（母亲、父亲……）或存储组的成员身份。关闭： "
-        + `家人和朋友得分为${full(num(social.cuts && social.cuts.closeness))}或以上。`),
+      h('span', { class: 'pill pill-ours', text: 'iKnow 分析' }),
+      document.createTextNode(' 家人：至少一项亲属关系评分大于零，或属于数据库记录的家庭群组。'
+        + `亲近的人：「家人和朋友」评分达到 ${full(num(social.cuts && social.cuts.closeness))}。`),
     ]);
   };
   let rulesEl = rulesNote();
@@ -433,21 +429,13 @@ function graphCard(social, F, why, wd) {
     if (!W.links.length) return;
     const gone = W.nodes.filter(archivedOnly).length;
     const said = rolesOf(W.links).map(([r, n]) => `${r} ${full(n)}`).join(', ');
-    const left = W.left
-      ? `  ${plural(W.left, "多撤排链接", "更多撤行链接")}实体 无人员或事件 `
-        + `touches (${[...W.leftRoles.entries()].sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${full(n)}`).join(', ')}); `
-        + "撤回档案绘制了这些。"
-      : '';
-    wdNote.appendChild(h('strong', { text: "以及图撤回的内容。" }));
+    const left = W.left ? `另有 ${full(W.left)} 条链接可在撤回档案中查看。` : '';
+    wdNote.appendChild(h('strong', { text: '撤回记录。' }));
     wdNote.appendChild(document.createTextNode(withdrawnOn()
-      ? ` 紫色虚线是${plural(W.rows, 'row', 'rows')}该图不再成立，从其读取 `
-        + `撤回存档（graph.db 的过期层）：${said}。`
-        + (gone ? ` ${plural(gone, 'entity they reach has', "实体有")} no row left in the live `
-                  + 'graph: ' + (gone === 1 ? "是" : "他们是") + " 绘制为虚线轮廓，颜色为 "
-                  + 'what ' + (gone === 1 ? "是" : "各为") + '.' : '')
+      ? ` 紫色虚线表示已撤回的 ${full(W.rows)} 条记录：${said}。`
+        + (gone ? `有 ${full(gone)} 个实体只存在于撤回档案中，以虚线轮廓显示。` : '')
         + left
-      : ` 撤回档案中的${plural(W.rows, 'row', 'rows')}，以及只有它们到达的实体， `
-        + "已关闭。"));
+      : ` 已隐藏 ${full(W.rows)} 条撤回记录和仅由这些记录引用的实体。`));
   }
   if (W.links.length) {
     const key = h('span', { class: 'viz-key viz-key-line viz-key-dot' });
@@ -474,9 +462,9 @@ function graphCard(social, F, why, wd) {
 
   /* -- layers: people and their records are always drawn; employers can be taken off -- */
   const toggles = h('div', { class: 'viz-legend' });
-  toggles.appendChild(h('span', { class: 'muted', text: "也画出：" }));
+  toggles.appendChild(h('span', { class: 'muted', text: "显示图层" }));
   const pills = new Map();
-  for (const L of [{ key: 'employment', label: `employers · ${full(c.orgs)}` }]) {
+  for (const L of [{ key: 'employment', label: `雇主 · ${full(c.orgs || 0)}` }]) {
     const btn = h('button', {
       class: 'pill', type: 'button', text: L.label,
       onclick: () => {
@@ -509,7 +497,7 @@ function graphCard(social, F, why, wd) {
   /* Shallow copies, so the cached payload is never mutated. The label is the
    * stored name alone: the scores sit in the panel, not in a word beside it. */
   const drawNodes = () => allNodes().filter(n => layers.has(layerOfNode(n))).map(n => {
-    const name = n.label || '(unnamed)';
+    const name = n.label || '（未命名）';
     return Object.assign({}, n, { label: name, name, role: roleOf(n) });
   });
   // The links the layers allow, the scorecard's kept in even when it is off so
@@ -518,7 +506,7 @@ function graphCard(social, F, why, wd) {
     && (layers.has(LAYER_OF_KIND[l.kind] || 'core') || LAYER_OF_KIND[l.kind] === 'scorecard'));
   const drawLinks = () => layerLinks().filter(l => layers.has(LAYER_OF_KIND[l.kind] || 'core'))
     .concat(withdrawnOn() ? W.links : []);
-  const nameOf = id => (F.byId.get(id) || W.byId.get(id) || {}).label || '(unnamed)';
+  const nameOf = id => (F.byId.get(id) || W.byId.get(id) || {}).label || '（未命名）';
   const scoreOnly = social.nodes.filter(n => n.meta && n.meta.scorecard_only);
   const noteCounts = () => ({
     scorecard: scorecardOn(),
@@ -576,52 +564,49 @@ function graphCard(social, F, why, wd) {
     selected = node;
     panel.textContent = '';
     if (!node) {
-      panel.appendChild(h('div', { class: 'card-note', text: "如何阅读此内容" }));
-      panel.appendChild(note("单击一个节点，或按 Tab 切换到一个节点并按 Enter 键。这里的每个名字都是一行 "
-        + "商店；没有什么总结是没有记录在案的。"));
+      panel.appendChild(h('div', { class: 'card-note', text: '图例与操作' }));
+      panel.appendChild(note('点击节点查看详情，也可以按 Tab 聚焦节点，再按 Enter 选中。'));
       panel.appendChild(keyList([
-        ["节点尺寸", "商店中的行命名它"],
-        ["节点颜色", "对你来说意味着什么——看钥匙；家庭和亲密是iKnow记分卡上的规则"],
-        ["红线", byPredicate('family_circle_member', "存储组的成员资格")],
-        ["黄线", byPredicate('employed_by', "就业声明")],
-        ["水族节点", "与某人关联的事件"],
-        ["光节点", "一个人链接到的另一条记录：一个地方、一个应用程序……"],
+        ['节点大小', '引用该节点的记录数量'],
+        ['节点颜色', '节点与你的关系，见上方图例'],
+        ['红线', byPredicate('family_circle_member', '群组成员关系')],
+        ['黄线', byPredicate('employed_by', '任职关系')],
+        ['青色节点', '与某人关联的日程'],
+        ['浅色节点', '关联的其他记录，例如地点或应用'],
         ...Object.keys(RECORD_LINK_WORD).filter(k => kindsPresent.has(k))
           .map(k => [RECORD_LINK_WORD[k][0], byPredicate(k, RECORD_LINK_WORD[k][1])]),
-        ...(scorecardOn() ? [['blue dashed line', 'from outside the graph: a family-and-friends score of '
-                              + ` ${full(num(social.cuts && social.cuts.closeness))}或以上`]] : []),
+        ...(scorecardOn() ? [['蓝色虚线', `「家人和朋友」评分达到 ${full(num(social.cuts && social.cuts.closeness))}`]] : []),
         ...(withdrawnOn() && W.links.length
-          ? [["紫色虚线", "一行图撤回，保留在其撤回存档中"],
-             ["虚线轮廓", "实时图表中没有剩余行的实体，按其本身颜色"]] : []),
-        ["褪色节点", "绘制的图层中没有链接"],
+          ? [['紫色虚线', '图谱已撤回的关系记录'],
+             ['虚线轮廓', '当前图谱中已无记录的实体']] : []),
+        ['半透明节点', '当前显示的图层中没有关联线'],
       ]));
-      panel.appendChild(note("键盘：Tab 按大小顺序遍历节点，Enter 选择，Escape 清除， "
-        + "箭头平移、+ 和 − 缩放、0 重新调整、f 填充窗口。"));
+      panel.appendChild(note('方向键可平移图谱，+ 和 − 缩放，0 恢复视图，F 展开，Esc 取消选择。'));
       return;
     }
 
     const m = node.meta || {};
     const id = String(node.id);
     const role = node.role || F.roleOf(node);
-    panel.appendChild(h('div', { class: 'card-note', text: "选定节点" }));
-    panel.appendChild(h('h3', { text: node.name || node.label || '(unnamed)' }));
+    panel.appendChild(h('div', { class: 'card-note', text: "所选节点" }));
+    panel.appendChild(h('h3', { text: node.name || node.label || '（未命名）' }));
     if (node.withdrawn_only) { archivedDetail(node, m, id); return; }
 
     const tags = h('div', { class: 'viz-legend' });
     const roleWord = {
-      you: "你·这台 Mac 的主人", group: "商店作为实体持有的一组",
-      family: "系列，得分", close: "得分接近你", org: 'organisation',
-      chat: "群聊", other: 'person',
-    }[role] || 'person';
+      you: "你·这台 Mac 的主人", group: "数据库记录的群组",
+      family: "推断为家人", close: "推断为亲近的人", org: '组织',
+      chat: "群聊", other: '人物',
+    }[role] || '人物';
     tags.appendChild(h('span', { class: 'pill' + (role === 'group' ? ' pill-critical' : ''),
-                                 text: (role === 'record' || role === 'event') ? (m.class || role) : roleWord }));
+                                 text: (role === 'record' || role === 'event') ? chartLabel(m.class || role) : roleWord }));
     const t = F.kinScores.get(id);
     if (t) {
       for (const g of collapse(t.leaves, F.twinsOf)) {
-        tags.appendChild(h('span', { class: 'pill', text: `${g.labels.join(' = ')} · ${score(g.score)}` }));
+        tags.appendChild(h('span', { class: 'pill', text: `${g.labels.map(chartLabel).join(' = ')} · ${score(g.score)}` }));
       }
     }
-    if (F.famLink.has(id)) tags.appendChild(h('span', { class: 'pill', text: "以存储组命名" }));
+    if (F.famLink.has(id)) tags.appendChild(h('span', { class: 'pill', text: "数据库记录的群组成员" }));
     if (role !== 'you' && node.kind === 'person' && has(m.closeness)) {
       tags.appendChild(h('span', { class: 'pill', text: `紧密度${score(m.closeness)} ` }));
     }
@@ -632,17 +617,17 @@ function graphCard(social, F, why, wd) {
     if (node.kind === 'channel') {
       panel.appendChild(kv("消息行", full(m.message_rows)));
       panel.appendChild(kv("传入/传出", `${full(m.incoming)} / ${full(m.outgoing)}`));
-      panel.appendChild(kv("明显的手柄", full(m.handles)));
+      panel.appendChild(kv("明显的通信标识符", full(m.handles)));
       panel.appendChild(kv('apps', full(m.apps)));
       panel.appendChild(kv("第一/最后", `${day(m.first_contact)} → ${day(m.last_contact)}`));
     } else if (node.kind === 'explicit_group') {
       panel.appendChild(kv('class', m.class || '—'));
       panel.appendChild(kv('members', full(m.members)));
-      const members = F.membersOf(node).map(p => p.label || '(unnamed)');
+      const members = F.membersOf(node).map(p => p.label || '（未命名）');
       if (members.length) panel.appendChild(kv('named', members.join(', ')));
       panel.appendChild(kv('confidence', score(m.confidence)));
       panel.appendChild(kv('asserted', day(m.asserted)));
-      panel.appendChild(kv('ingest sources', (m.sources || []).join(', ') || '—'));
+      panel.appendChild(kv("摄取源", (m.sources || []).join(', ') || '—'));
     } else if (node.kind === 'org') {
       panel.appendChild(kv('class', m.class || '—'));
       panel.appendChild(kv("人", full(m.employees_here)));
@@ -654,7 +639,7 @@ function graphCard(social, F, why, wd) {
       panel.appendChild(kv("活动组织 · 有组织者", full(m.organized)));
       panel.appendChild(kv("事件发送·日历事件发送器", full(m.invited)));
       panel.appendChild(kv("电话/电子邮件", `${full(m.phones)} / ${full(m.emails)}`));
-      panel.appendChild(kv('graph facts', full(m.facts)));
+      panel.appendChild(kv("图表事实", full(m.facts)));
       panel.appendChild(kv("交互", full(m.interactions)));
       if (m.interactions) {
         panel.appendChild(kv("传入/传出", `${full(m.incoming)} / ${full(m.outgoing)}`));
@@ -697,12 +682,12 @@ function graphCard(social, F, why, wd) {
   function archivedDetail(node, m, id) {
     const tags = h('div', { class: 'viz-legend' });
     tags.appendChild(h('span', { class: node.state === 'gone' ? 'pill pill-critical' : 'pill',
-      text: node.state === 'gone' ? "实时图表中没有剩余行" : "现场直播，不在本图上" }));
+      text: node.state === 'gone' ? "当前图谱中没有剩余行" : "现场直播，不在本图上" }));
     if (m.class) tags.appendChild(h('span', { class: 'pill', text: m.class }));
     panel.appendChild(tags);
-    if (m.named === 'archive') panel.appendChild(kv('named', 'by its withdrawn rows'));
+    if (m.named === 'archive') panel.appendChild(kv('named', "按其撤回的行"));
     panel.appendChild(kv("行", full(m.archived_rows)));
-    panel.appendChild(kv("行仍在实时图表中", full(m.live_rows)));
+    panel.appendChild(kv("行仍在当前图谱中", full(m.live_rows)));
     panel.appendChild(kv("撤回链接它的行", full(withdrawnRowsAt(id))));
     if (m.retracted_at) panel.appendChild(kv('withdrawn', day(m.retracted_at)));
     if (num(m.participants)) panel.appendChild(kv('participants', full(m.participants)));
@@ -717,7 +702,7 @@ function graphCard(social, F, why, wd) {
     }
     const btns = h('div', { class: 'viz-legend' });
     sty(btns, { marginTop: '10px' });
-    btns.appendChild(h('button', { class: 'ghost', type: 'button', text: 'open the retraction archive →',
+    btns.appendChild(h('button', { class: 'ghost', type: 'button', text: "打开撤回存档 →",
                                    onclick: goTo('retractions') }));
     panel.appendChild(btns);
   }
@@ -758,7 +743,7 @@ function graphCard(social, F, why, wd) {
         panel.appendChild(kv(`${e.day || '—'} · ${e.role || ''}`.trim(), e.title || '(untitled)'));
       }
       if (events.length > PANEL_EVENTS) {
-        panel.appendChild(note(`showing the ${full(PANEL_EVENTS)} most recent of ${full(events.length)}`));
+        panel.appendChild(note(`显示${full(PANEL_EVENTS)}最新的${full(events.length)} `));
       }
     }
     const facts = Array.isArray(detail.facts) ? detail.facts : [];
@@ -775,24 +760,24 @@ function graphCard(social, F, why, wd) {
 /* ---------- 2 · the faces ---------- */
 
 function facesCard(t, why) {
-  const title = "它保留的面孔";
+  const title = "照片库中的人物";
   if (!t) return cannot(title, "照片库", why, 'faces');
   if (t.available === false) {
     return card(title, [
       h('div', { class: 'empty', text: `无法在此设备上读取照片库 -${t.reason || "未给出原因"}。` }),
-      t.fix ? note(`To make it work: ${t.fix}.`) : null,
-      more('Open the face index', 'faces'),
+      t.fix ? note(`解决方法：${t.fix}。`) : null,
+      more("打开面索引", 'faces'),
     ], { wide: true });
   }
   const kids = [];
   kids.push(lead(` ${plural(t.with_faces, "人脸簇", "人脸簇")}，结束 `
-    + ` ${plural(t.assets_with_face, 'photograph', 'photographs')}—${full(t.named)}在照片中带有名字， `
+    + ` ${plural(t.assets_with_face, '张照片', '张照片')}—${full(t.named)}在照片中带有名字， `
     + ` ${full(t.referenced)}与图中的一个人绑定。`));
   const T = t.thumbs || {};
   if (T.available === false) {
     kids.push(h('div', { class: 'callout callout-warning' }, [
       h('div', { class: 'callout-icon', text: '!' }),
-      h('div', {}, [h('h4', { text: 'Previews cannot be shown' }),
+      h('div', {}, [h('h4', { text: "预览无法显示" }),
                     h('p', { text: `${T.why}. To make it work: ${T.fix}.` })]),
     ]));
   }
@@ -803,7 +788,7 @@ function facesCard(t, why) {
       class: 'home-face' + (c.referenced || c.graph_bound ? ' home-face-referenced' : ''),
       type: 'button',
       title: `${name || 'cluster ' + c.prefix} · ${plural(c.faces, 'face', 'faces')} in `
-           + `${plural(c.assets, 'photograph', 'photographs')} — open`,
+           + `${plural(c.assets, '张照片', '张照片')} — open`,
       onclick: () => openCluster(c.id),
     });
     btn.appendChild(faceCrop(c.key_face, 88));
@@ -816,24 +801,24 @@ function facesCard(t, why) {
     kids.push(h('div', { class: 'empty', text: "照片库中没有人脸簇包含人脸。" }));
   } else {
     kids.push(strip);
-    kids.push(note(`The ${full(t.shown)} largest of ${full(t.with_faces)}, by faces. A ring marks a cluster the `
-      + 'graph binds to a person. A name is what Photos calls them, or what the graph calls the person '
+    kids.push(note(`${full(t.shown)}${full(t.with_faces)}中最大的面。一个环标志着一个簇 `
+      + "图与一个人绑定。名字是照片对他们的称呼，或者图表对人的称呼 "
       + "；代码表示 iKnow 在“照片”或图表的名称字段中未找到该名称。 "
       + "单击一张脸可查看其照片以及与谁一起出现。"));
   }
-  kids.push(more('Open the face index', 'faces'));
+  kids.push(more("打开面索引", 'faces'));
   return card(title, kids, { wide: true });
 }
 
 /* ---------- 3 · the specifics ---------- */
 
 function familyCard(kin, social, F, why) {
-  const title = "系列，如记分卡所示";
-  if (!kin && !social) return cannot(title, "亲属记分卡", why, 'kinship');
+  const title = "亲属关系评分";
+  if (!kin && !social) return cannot(title, "亲属关系评分表", why, 'kinship');
   const kids = [];
 
   if (kin) {
-    kids.push(note(` ${plural(kin.total, 'person', 'people')}得分 `
+    kids.push(note(` ${plural(kin.total, '位人物', '位人物')}得分 `
       + `${plural((kin.column_order || []).length, "关系栏", "关系栏")}. `
       + "分数是设备的；根据其附带的功能列表，某些输入是您声明的关系。"));
     const identical = (kin.structure && Array.isArray(kin.structure.identical)) ? kin.structure.identical : [];
@@ -853,7 +838,7 @@ function familyCard(kin, social, F, why) {
     // number per column and no cut, so naming the top one would be this page's
     // call. Columns that happen to be exact sums of others stay in the line.
     for (const x of people.slice(0, FAMILY_CAP)) {
-      const flags = [x.p.reachable ? "可触及手柄" : null, x.p.face ? "人脸簇" : null].filter(Boolean);
+      const flags = [x.p.reachable ? "可触及通信标识符" : null, x.p.face ? "人脸簇" : null].filter(Boolean);
       kids.push(row({
         name: x.p.name || `unnamed · ${String(x.p.id).slice(-4)}`,
         sub: [scoreLine(collapse(x.leaves, twinsOf)), ...flags].join(' · ') || null,
@@ -870,9 +855,9 @@ function familyCard(kin, social, F, why) {
     if (rows.length && checks.length) {
       kids.push(sub(`iKnow的${full(checks.length)}检查每个人有多少通过`));
       kids.push(h('p', { class: 'card-note' }, [
-        h('span', { class: 'pill pill-ours', text: "iKnow的分析",
-                    title: "页面加载时由 iKnow 根据商店的行计算得出；商店里什么都没有" }),
-        document.createTextNode(" iKnow 支票的未加权计数；商店以这种方式对任何人进行排名。")]));
+        h('span', { class: 'pill pill-ours', text: "iKnow 分析",
+                    title: "页面加载时由 iKnow 根据数据库的行计算得出；数据库里什么都没有" }),
+        document.createTextNode(" iKnow 支票的未加权计数；数据库以这种方式对任何人进行排名。")]));
       const top = rows[0];
       const agreed = checks.filter(ck => top.checks && top.checks[ck.key]).map(ck => ck.label);
       kids.push(row({
@@ -886,22 +871,22 @@ function familyCard(kin, social, F, why) {
       }
     }
   } else {
-    kids.push(note(`亲属记分卡无法读取${why ? ' — ' + why : ''}；接下来是 `
+    kids.push(note(`亲属关系评分表无法读取${why ? ' — ' + why : ''}；接下来是 `
       + "单独从图表中读取。"));
     const scored = social.nodes.filter(n => F.kinScores.has(String(n.id)));
     for (const n of scored.slice(0, FAMILY_CAP)) {
       const t = F.kinScores.get(String(n.id));
-      kids.push(row({ name: n.label || '(unnamed)', sub: scoreLine(collapse(t.leaves, F.twinsOf)) }));
+      kids.push(row({ name: n.label || '（未命名）', sub: scoreLine(collapse(t.leaves, F.twinsOf)) }));
     }
   }
 
   if (social) {
     const groups = social.nodes.filter(n => n.kind === 'explicit_group');
     if (groups.length) {
-      kids.push(sub("商店声称的组"));
+      kids.push(sub("数据库声称的组"));
       for (const g of groups) {
         const gm = g.meta || {};
-        const members = F.membersOf(g).map(p => p.label || '(unnamed)');
+        const members = F.membersOf(g).map(p => p.label || '（未命名）');
         const srcs = Array.isArray(gm.sources) ? gm.sources : [];
         kids.push(row({
           name: g.label || gm.class || 'group',
@@ -914,22 +899,22 @@ function familyCard(kin, social, F, why) {
     }
   }
 
-  kids.push(more("打开亲属记分卡", 'kinship'));
+  kids.push(more("打开亲属关系评分表", 'kinship'));
   return card(title, kids);
 }
 
 function reachCard(idn, F, why) {
-  const title = "可访问，与存储的完全相同";
+  const title = "已记录的联系方式";
   if (!idn || !idn.handles) return cannot(title, "连接表", why, 'identity');
   const H = idn.handles;
   const rows = Array.isArray(H.rows) ? H.rows : [];
   const fan = idn.fanout || {};
   const kids = [];
-  kids.push(lead(`${plural(H.handles, 'handle', 'handles')} for ${plural(H.people, 'person', 'people')} — `
+  kids.push(lead(`${plural(H.handles, '个通信标识符', '个通信标识符')} for ${plural(H.people, '位人物', '位人物')} — `
     + `${plural(H.phone, "电话号码", "电话号码")}, ${plural(H.mail, "邮件地址", "邮件地址")}, `
     + 'plaintext.'));
   kids.push(note(` ${full(fan.named)}${plural(fan.people, "人实体", "个人实体")}搭载 `
-    + `名称；${full(fan.with_handle)}携带手柄。号码可拨打，地址可按存储的方式邮寄。`));
+    + `名称；${full(fan.with_handle)}携带通信标识符。号码可拨打，地址可按存储的方式邮寄。`));
   if (!rows.length) {
     kids.push(h('div', { class: 'empty', text: "​​ 此设备上的联系信息声明不包含电话或邮件值。" }));
   }
@@ -960,15 +945,15 @@ function reachCard(idn, F, why) {
 }
 
 function talkCard(c, why) {
-  const title = "你和谁说话";
+  const title = "通信记录";
   if (!c) return cannot(title, "交互日志", why, 'comms');
   if (c.present === false) return cannot(title, "交互日志", c.store ? ` ${c.store}不存在` : null, 'comms');
   const t = c.totals || {};
   const P = c.people || {};
   const kids = [];
-  kids.push(lead(`${plural(t.interactions, 'interaction', 'interactions')} over ${plural(t.days, 'day', 'days')}, `
-    + `${plural(P.all, 'correspondent', 'correspondents')} (${full(P.named)} named), `
-    + ` ${plural(t.apps, 'app', 'apps')}— 没有一个字的文字。`));
+  kids.push(lead(`${plural(t.interactions, '次互动', '次互动')} over ${plural(t.days, '天', '天')}, `
+    + `${plural(P.all, '个通信对象', '个通信对象')} (${full(P.named)} named), `
+    + ` ${plural(t.apps, '个应用', '个应用')}— 没有一个字的文字。`));
   const top = Array.isArray(P.top) ? P.top : [];
   if (!top.length) kids.push(h('div', { class: 'empty', text: "此设备上无法与人进行交互。" }));
   for (const r of top.slice(0, TALK_CAP)) {
@@ -988,7 +973,7 @@ function talkCard(c, why) {
   const tz = c.rhythm && c.rhythm.tz;
   if (q && num(q.length) > 0) {
     kids.push(sub("日志安静的时间（iKnow 的启发式）"));
-    kids.push(note(`Quietest stretch ${clock(q.start)}–${clock(q.end)}${tz && tz.name ? ' ' + tz.name : ''}: `
+    kids.push(note(`最安静的拉伸${clock(q.start)}–${clock(q.end)}${tz && tz.name ? ' ' + tz.name : ''}: `
       + `${full(q.interactions)} of the log's ${full(t.interactions)} interactions, `
       + `${pct(q.interactions, t.interactions)}, fall in those ${plural(q.length, 'hour', 'hours')}.`));
   }
@@ -1002,7 +987,7 @@ function groupsCard(social, F, why) {
   const c = social.counts || {};
   const kids = [];
   kids.push(lead(`${plural(c.explicit_groups, "集团实体", "集团实体")}, `
-    + `${plural(c.orgs, 'employer', 'employers')} and ${plural(c.channels, "群聊", 'group chats')} `
+    + `${plural(c.orgs, 'employer', 'employers')} and ${plural(c.channels, "群聊", "群聊")} `
     + 'named in the store.'));
 
   const groups = social.nodes.filter(n => n.kind === 'explicit_group');
@@ -1010,7 +995,7 @@ function groupsCard(social, F, why) {
     kids.push(sub("作为组实体存储"));
     for (const g of groups) {
       const gm = g.meta || {};
-      const members = F.membersOf(g).map(p => p.label || '(unnamed)');
+      const members = F.membersOf(g).map(p => p.label || '（未命名）');
       kids.push(row({
         name: g.label || gm.class || 'group',
         tag: plural(gm.members, 'member', 'members'),
@@ -1027,7 +1012,7 @@ function groupsCard(social, F, why) {
     for (const n of chans.slice(0, CHAT_CAP)) {
       const m = n.meta || {};
       kids.push(row({
-        name: n.label || '(unnamed)',
+        name: n.label || '（未命名）',
         value: `${full(m.message_rows)} rows`,
         sub: m.last_contact ? `last ${day(m.last_contact)}` : null,
       }));
@@ -1042,30 +1027,30 @@ function groupsCard(social, F, why) {
   if (orgs.length) {
     kids.push(sub(`Employers · ${full(c.orgs)}`));
     for (const n of orgs.slice(0, ORG_CAP)) {
-      kids.push(row({ name: n.label || '(unnamed)',
-                      value: plural(n.meta && n.meta.employees_here, 'person', 'people') }));
+      kids.push(row({ name: n.label || '（未命名）',
+                      value: plural(n.meta && n.meta.employees_here, '位人物', '位人物') }));
     }
     if (orgs.length > ORG_CAP) kids.push(note(`Showing ${full(ORG_CAP)} of ${full(orgs.length)}.`));
   }
 
   if (num(c.derived_circles) > 0) {
     kids.push(h('p', { class: 'card-note' }, [
-      h('span', { class: 'pill pill-ours', text: "iKnow的分析",
-                  title: "页面加载时由 iKnow 根据商店的行计算得出；商店里什么都没有" }),
-      document.createTextNode(` iKnow 将${plural(c.circled_people, 'person', 'people')}聚类为 `
+      h('span', { class: 'pill pill-ours', text: "iKnow 分析",
+                  title: "页面加载时由 iKnow 根据数据库的行计算得出；数据库里什么都没有" }),
+      document.createTextNode(` iKnow 将${plural(c.circled_people, '位人物', '位人物')}聚类为 `
         + ` ${plural(c.derived_circles, 'meeting circle', "会议圈")}来自他们受邀参加的活动 `
-        + `一起（${full(social.cuts && social.cuts.jaccard)}的 Jaccard 切割）；商店没有这样的圈子。`)]));
+        + `一起（${full(social.cuts && social.cuts.jaccard)}的 Jaccard 切割）；数据库没有这样的圈子。`)]));
   }
   kids.push(more("打开社交图", 'social'));
   return card(title, kids);
 }
 
 function aheadCard(cal, why) {
-  const title = "赛事仍在日程中";
+  const title = "即将发生的日程";
   if (!cal) return cannot(title, "日历层", why, 'calendar');
   const ev = cal.events || {};
   if (!cal.capture || !num(ev.date_facets)) {
-    return cannot(title, "日历层", "商店中没有日期事件", 'calendar');
+    return cannot(title, "日历层", "数据库中没有日期事件", 'calendar');
   }
   const fwd = cal.forward || {};
   const rows = Array.isArray(fwd.rows) ? fwd.rows : [];
@@ -1073,10 +1058,10 @@ function aheadCard(cal, why) {
   if (!rows.length) {
     kids.push(h('div', { class: 'empty', text: "最后一次写入后，存储中没有事件启动。" }));
   } else {
-    kids.push(lead(`${plural(fwd.event_dates, "即将推出的日期", 'upcoming dates')} over `
-      + `${plural(fwd.days, 'day', 'days')}, after the graph's last write; `
+    kids.push(lead(`${plural(fwd.event_dates, "即将推出的日期", "即将到来的日期")} over `
+      + `${plural(fwd.days, '天', '天')}, after the graph's last write; `
       + ` ${full(fwd.owner_invited)}将您列为受邀者。 `
-      + `${plural(fwd.people, 'person', 'people')} invited, `
+      + `${plural(fwd.people, '位人物', '位人物')} invited, `
       + ` ${full(fwd.with_links)}带拨入或视频链接。`));
     for (const r of rows.slice(0, EVENT_CAP)) {
       const who = Array.isArray(r.who) ? r.who : [];
@@ -1115,7 +1100,7 @@ function aheadCard(cal, why) {
     kids.push(sub(`邀请函上的邮件域 ·${full(doms.length)} `));
     for (const dmn of doms.slice(0, DOMAIN_CAP)) {
       kids.push(row({ name: dmn.domain,
-                      value: `${plural(dmn.people, 'person', 'people')} · ${plural(dmn.events, 'event', 'events')}` }));
+                      value: `${plural(dmn.people, '位人物', '位人物')} · ${plural(dmn.events, 'event', 'events')}` }));
     }
     kids.push(note("公司域名可以命名雇主，而无需命名个人。"));
   }
@@ -1127,15 +1112,15 @@ function aheadCard(cal, why) {
 /* ---------- 4 · every other view ---------- */
 
 async function indexCard(o, why) {
-  const title = "同一文件的所有其他视图";
-  if (!o || !Array.isArray(o.index)) return cannot(title, "商店概要", why, 'overview');
+  const title = "了解图谱的其他方面";
+  if (!o || !Array.isArray(o.index)) return cannot(title, "数据库概要", why, 'overview');
   const metas = {};
   await Promise.all(o.index.map(async r => { metas[r.page] = await pageMeta(r.page); }));
 
   const box = h('section', { class: 'card card-wide' }, [
     h('header', { class: 'card-head' }, [
       h('h3', { text: ` ${full(o.index.length)}同一文件的更多浏览次数` })]),
-    note("这里的每一个数字都是刚才从商店里算出来的，和它指向的视图一样 "
+    note("这里的每一个数字都是刚才从数据库里算出来的，和它指向的视图一样 "
        + "算自己的。"),
   ]);
   for (const r of o.index) {

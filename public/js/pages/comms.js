@@ -13,13 +13,11 @@ import {
 
 export const meta = {
   id: 'comms',
-  nav: "你和谁说话",
+  nav: "通信记录",
   group: "系统记录",
   kicker: "通信元数据",
-  title: "它会记录您与谁交谈、何时以及在哪个应用程序上交谈 - 但不记录所说内容",
-  blurb: "该文件中未存储任何消息文本。仅凭数量、方向和时机就可以对你的人进行排名 "
-       + "与大多数人交谈，显示您安静的时间（这可能用于推断您何时睡觉），并显示 "
-       + "您与每个人一起使用的应用程序。",
+  title: "你联系过谁？",
+  blurb: "图谱保存联系对象、时间、应用和收发方向。消息正文并不存放在这份图谱中。",
 };
 
 /* ---------- small local helpers (formatting only, never data) ---------- */
@@ -30,10 +28,10 @@ const clock = n => hourLabel(n) + ':00';
 /** Short weekday name for a 0=Sunday index, from the browser's own calendar. */
 const dowLabel = i =>
   new Date(Date.UTC(2017, 0, 1 + i))            // 2017-01-01 was a Sunday
-    .toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+    .toLocaleDateString('zh-CN', { weekday: 'short', timeZone: 'UTC' });
 
 const shortMonth = ts =>
-  new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  new Date(ts * 1000).toLocaleDateString('zh-CN', { month: 'short', timeZone: 'UTC' });
 
 const fixed = (n, d = 1) => (n === null || n === undefined ? '—' : Number(n).toFixed(d));
 const share = (n, d) => (!d ? '0%' : (100 * n / d).toFixed(n / d < 0.01 ? 2 : 0) + '%');
@@ -59,7 +57,7 @@ export async function render(root) {
 
   if (!d.present) {
     root.appendChild(h('div', { class: 'empty' }, [
-      h('p', { text: "交互存储不是此捆绑包的一部分，因此此页面上的任何内容都无法计算。" }),
+      h('p', { text: "交互存储不是此数据副本的一部分，因此此页面上的任何内容都无法计算。" }),
       h('p', { class: 'mono muted', text: d.store }),
     ]));
     return;
@@ -96,14 +94,14 @@ export async function render(root) {
 
   const tiles = h('div', { class: 'grid-tight' });
   tiles.appendChild(statTile({
-    label: 'counterparties with a display name',
+    label: "具有显示名称的交易对手",
     value: people.named,
     sub: `of ${compact(people.all)} people the log names at all`,
   }));
   tiles.appendChild(statTile({
-    label: 'interactions donated by Siri',
+    label: "互动",
     value: d.donation.siri,
-    sub: `of ${compact(d.donation.total)} — ${share(d.donation.siri, d.donation.total)} of a store named for Siri`,
+    sub: `of${compact(d.donation.total)}— 以 Siri 命名的数据库的${share(d.donation.siri, d.donation.total)}`,
     tone: 'warning',
   }));
   tiles.appendChild(statTile({
@@ -126,9 +124,9 @@ export async function render(root) {
     value: devices === null || devices === undefined ? "未记录" : devices,
     sub: [
       streamsKnown ? ` ${compact(d.donation.streams)}捐赠流` : null,
-      devices === null || devices === undefined ? "这个 macOS 商店的副本没有设备栏"
+      devices === null || devices === undefined ? "这个 macOS 数据库的副本没有设备栏"
         : devices === 0 ? "无行命名远程设备"
-        : ` ${devices === 1 ? "另一台设备的" : 'other devices’'}日志，在此 Mac 上可读`,
+        : ` ${devices === 1 ? "另一台设备的" : "其他设备’"}日志，在此 Mac 上可读`,
     ].filter(Boolean).join(' · '),
   }));
   if (quiet) {
@@ -157,7 +155,7 @@ export async function render(root) {
     + `唯一的每次交互有效负载是“字段”blob，并枚举其键 `
     + `在整个语料库中找到了${keyRows.length}— `
     + ` ${compact(t.fields_empty)}行根本不携带任何内容。 `
-    + `The store does hold ${compact(t.message_entities)} Message entities, and `
+    + `存储确实保存${compact(t.message_entities)}消息实体，并且 `
     + ` ${compact(t.message_entities_named)}带有显示名称。`,
     chart: bars(keyRows.map(r => ({
       label: r.key,
@@ -173,7 +171,7 @@ export async function render(root) {
   root.appendChild(figure({
     title: "日志将每个交互解析为什么",
     note: "交易对手以键入实体的形式到达，其中大多数带有已解析的显示名称。 "
-        + 'A message body is never one of those types.',
+        + "消息正文绝不是这些类型之一。",
     chart: bars(d.entity_types.map(r => ({
       label: r.type,
       value: r.n,
@@ -230,7 +228,7 @@ export async function render(root) {
       title: "第三方值根本不是通信",
       note: `${compact(d.direction.neither_types.reduce((s, r) => s + r.n, 0))}行于 `
           + `方向${d.direction.neither.join(', ')}是设备意图，而不是消息 - 它们被排除在外 `
-          + `来自这里的每个节奏和互惠图表。它们也是商店中唯一的部分 `
+          + `来自这里的每个节奏和互惠图表。它们也是数据库中唯一的部分 `
           + `揭示了所有者要求设备执行的操作，而不是他们与谁交谈。`,
       chart: bars(d.direction.neither_types.map(r => ({ label: r.type, value: r.n, meta: "行" })),
         { labelW: 210 }),
@@ -251,19 +249,19 @@ export async function render(root) {
           : ` — INIntentHandlingStatus 将其读作“${connected.enum_says}”`),
     note: connected
       ? `按呼叫状态的行实际携带的通话时间对呼叫状态进行排名 `
-      + `${connected.status} on top: ${compact(connected.with_duration)} of its ${compact(connected.n)} rows have a `
+      + ` ${connected.status}在顶部：${compact(connected.with_duration)}的${compact(connected.n)}行有一个 `
       + `非零持续时间，持有${mins(connected.minutes)}。`
       + (connected.enum_says === 'success' ? ''
         : ` 读为 INIntentHandlingStatus，连接的呼叫将归档为“${connected.enum_says}”； `
-        + `没有任何内容表明商店使用该枚举，因此分钟决定。`)
+        + `没有任何内容表明数据库使用该枚举，因此分钟决定。`)
       : "该快照中没有呼叫行包含持续时间，因此无法识别连接状态。",
     chart: bars(statusRows.map(r => ({
       label: `${r.domain} · status ${r.status}`,
       value: r.n,
-      meta: `${full(r.with_duration)} rows with a duration · ${fixed(r.minutes)} minutes held`,
+      meta: ` ${full(r.with_duration)}行，持续时间 ·${fixed(r.minutes)}持有分钟数`,
     })), { labelW: 170, emphasis: connectedAt }),
     table: tableView(
-      ['domain', 'status', 'rows', "行", 'minutes held', "行", "测量含义", "INIntentHandlingStatus 会说"],
+      ['domain', 'status', 'rows', "行", "举行分钟数", "行", "测量含义", "INIntentHandlingStatus 会说"],
       d.handling.rows.map(r => [
         r.domain, full(r.status), full(r.n), full(r.with_duration), fixed(r.minutes),
         full(r.with_message_entity), r.measured, r.enum_says])),
@@ -285,7 +283,7 @@ export async function render(root) {
       value: r.interactions,
       meta: ` ${full(r.threads)}线程承载${full(r.interactions)}交互`,
     })), { labelW: 150 }),
-    table: tableView(['thread size', 'threads', "交互"],
+    table: tableView(["螺纹尺寸", 'threads', "交互"],
       d.threads.buckets.map(r => [r.bucket, full(r.threads), full(r.interactions)])),
   }));
 
@@ -300,7 +298,7 @@ export async function render(root) {
       meta: ` ${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${day(r.first_ts)}至${day(r.last_ts)} `,
     })), { labelW: 220 }),
     table: tableView(
-      ['thread key', 'app', 'domain', 'interactions', 'incoming', 'outgoing', 'first', 'last'],
+      ["螺纹键", 'app', 'domain', 'interactions', 'incoming', 'outgoing', 'first', 'last'],
       d.threads.top.map(r => [
         r.thread.slice(0, 8) + '…', r.bundle, r.domain || '—', full(r.n),
         full(r.incoming), full(r.outgoing), day(r.first_ts), day(r.last_ts)])),
@@ -317,17 +315,17 @@ export async function render(root) {
     + ` ${compact(d.donation.streams)}捐款流。该文件以助手命名；语料库所属 `
     + `给使者。`,
     chart: stackedBar([
-      { label: 'donated by an app', value: d.donation.total - d.donation.siri, color: SERIES(0) },
-      { label: 'donated by Siri', value: d.donation.siri, color: SERIES(1) },
+      { label: "由应用程序捐赠", value: d.donation.total - d.donation.siri, color: SERIES(0) },
+      { label: '由 Siri 提供', value: d.donation.siri, color: SERIES(1) },
     ]),
     legend: legend([
-      { label: 'donated by an app', color: SERIES(0) },
-      { label: 'donated by Siri', color: SERIES(1) },
+      { label: "由应用程序捐赠", color: SERIES(0) },
+      { label: '由 Siri 提供', color: SERIES(1) },
     ]),
     table: tableView(['source', 'interactions', "语料库份额"], [
-      ['donated by an app', full(d.donation.total - d.donation.siri),
+      ["由应用程序捐赠", full(d.donation.total - d.donation.siri),
         share(d.donation.total - d.donation.siri, d.donation.total)],
-      ['donated by Siri', full(d.donation.siri), share(d.donation.siri, d.donation.total)],
+      ['由 Siri 提供', full(d.donation.siri), share(d.donation.siri, d.donation.total)],
     ]),
   }));
 
@@ -372,19 +370,19 @@ export async function render(root) {
       + `前几个月是低估期而不是平静期。`,
       chart: lines([
         {
-          label: 'apps already donating before the step',
+          label: "应用程序在这一步之前已经捐款",
           color: SERIES(0),
           points: step.split.map(r => ({ x: r.ts, y: r.established })),
         },
         {
-          label: 'apps whose record begins at the step',
+          label: "记录从该步骤开始的应用程序",
           color: SERIES(1),
           points: step.split.map(r => ({ x: r.ts, y: r.onset })),
         },
       ], { width: 880, height: 230, xFmt: month }),
       legend: legend([
-        { label: 'apps already donating before the step', color: SERIES(0) },
-        { label: 'apps whose record begins at the step', color: SERIES(1) },
+        { label: "应用程序在这一步之前已经捐款", color: SERIES(0) },
+        { label: "记录从该步骤开始的应用程序", color: SERIES(1) },
       ], 'line'),
       table: tableView(['month', "从该步骤启动的应用程序中的", 'from apps that start at the step'],
         step.split.map(r => [r.month, full(r.established), full(r.onset)])),
@@ -442,7 +440,7 @@ export async function render(root) {
       + `运行${compact(quiet.length)}小时，${clock(quiet.start)}到${clock(quiet.end)}${tz.name}。 `
       + ` ${compact(quiet.interactions)}的${compact(d.rhythm.total)}事件落在里面 `
       + `（${share(quiet.interactions, d.rhythm.total)}）。该窗口源自 iKnow 的分布， `
-      + `不是由商店提供。日志没有说明为什么这些时间很安静，但可能会使用这样的运行 `
+      + `不是由数据库提供。日志没有说明为什么这些时间很安静，但可能会使用这样的运行 `
       + `来推断您何时睡觉。`
       : "在这张快照中，没有连续的安静跑步与一天中的其他时间分开。",
     chart: columns(d.rhythm.hourly.map(r => ({
@@ -460,10 +458,10 @@ export async function render(root) {
 
   const volNote =
     `身份按显示名称分组，因此出现在多个身份下的一个人会被计算在内 `
-    + `once; ${compact(people.all)} groups remain, ${compact(people.named)} of them named. `
+    + `一次；${compact(people.all)}组仍然存在，其中命名为${compact(people.named)}。 `
     + (people.owner_rows_removed
         ? ` ${compact(people.owner_rows_removed)}行已从排名中删除。 `
-        : "该商店中没有交易对手解析为图所有者，因此无需删除任何自行。 ");
+        : "该数据库中没有交易对手解析为图所有者，因此无需删除任何自行。 ");
 
   root.appendChild(figure({
     wide: true,
@@ -496,7 +494,7 @@ export async function render(root) {
       label: r.label,
       value: Math.round(100 * r.out_share),
       color: r.out_share > 0.5 ? SERIES(0) : SERIES(1),
-      meta: `${full(r.outgoing)} sent · ${full(r.incoming)} received of ${full(r.n)}`,
+      meta: ` ${full(r.outgoing)}已发送 ·${full(r.incoming)}已收到${full(r.n)} `,
     })), { labelW: 210, width: 880, unit: '%', valueFmt: v => String(v) }),
     legend: legend([
       { label: "所有者发送的多于他们收到的", color: SERIES(0) },
@@ -517,7 +515,7 @@ export async function render(root) {
         `之间仅联系过${compact(people.offhours.length)}交易对手 `
       + ` ${clock(quiet.start)}和${clock(quiet.end)}${tz.name}— 这就是上榜的原因 `
       + `有趣。条形是该关系在语料库本身的时间内所占的比例 `
-      + `marks as quiet. Off-hours contact is a proxy for intimacy or urgency that no stated relationship `
+      + `标记为安静。非工作时间的联系是亲密或紧急的代表，没有明确的关系 `
       + `字段，并且此处可见，没有任何内容。 `
       + `资格与${compact(people.real_threshold)}互动的中位数下限相同。`,
       chart: bars(people.offhours.map(r => ({
@@ -566,7 +564,7 @@ export async function render(root) {
         full(r.connected), fixed(r.minutes)])),
   }));
   callGrid.appendChild(figure({
-    title: 'Talk time per month',
+    title: "每月通话时长",
     note: ` ${mins(ct.minutes)}，单次通话最长${fixed(ct.longest)}分钟， `
         + `表示接通呼叫${fixed(ct.avg_connected)}分钟。未连接的尝试的持续时间为零，并且 `
         + `被排除在平均值之外，否则就会崩溃。`,
@@ -581,7 +579,7 @@ export async function render(root) {
   root.appendChild(callGrid);
 
   root.appendChild(figure({
-    title: 'Connection rate',
+    title: "接通率",
     note: `${compact(ct.connected)} of ${compact(ct.calls)} calls carry a non-zero duration `
         + `（${share(ct.connected, ct.calls)}）。其余的从未得到答复 - 并且未接听的电话是 `
         + `still a recorded attempt, with a counterparty, a timestamp and a direction attached.`,
@@ -660,12 +658,12 @@ export async function render(root) {
     chart: h('div', {}, [
       para('card-note',
         (devices === null || devices === undefined
-          ? `这个 macOS 的商店副本没有 RemoteDeviceId 列，因此无法说出捐赠的是哪个设备 `
+          ? `这个 macOS 的数据库副本没有 RemoteDeviceId 列，因此无法说出捐赠的是哪个设备 `
           + `其${compact(t.interactions)}中的任何行`
           : devices === 0
           ? `${compact(t.interactions)}行均未命名远程设备`
           : t.device_rows === t.interactions
-          ? `Every one of the ${compact(t.interactions)} rows was donated by ${otherDevices(devices)}`
+          ? `${compact(t.interactions)}的每一行都是由${otherDevices(devices)}捐赠的 `
           : `${compact(t.device_rows)} of the ${compact(t.interactions)} rows name one of `
           + `${otherDevices(devices)}, and the rest name none`)
       + (streamsKnown ? ` 跨${compact(d.donation.streams)}流` : '')

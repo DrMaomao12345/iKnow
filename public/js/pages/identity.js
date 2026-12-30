@@ -1,3 +1,4 @@
+import { chartLabel } from '../chart-labels.js';
 /* identity.js — the join table, and how sparse it actually is.
  *
  * Every number on this page is computed by /api/identity at request time from
@@ -10,13 +11,11 @@ import { h, figure, statTile, bars, heatmap, stackedBar, hero, meter, legend,
 
 export const meta = {
   id: 'identity',
-  nav: "连接表",
+  nav: "身份关联",
   group: "系统记录",
-  kicker: "身份解析",
-  title: "一个谓词将句柄、面孔或应用程序链接到指定人员",
-  blurb: "此图中的跨商店引用主要通过一个“相同”谓词流动，指向联系人， " +
-         "照片脸部集群、EventKit 和应用程序目录。该页面测量每个指针的着陆位置， " +
-         "仍然会针对这台机器上的源存储进行解析，以及其中两个落在同一个人身上的频率。",
+  kicker: "身份识别",
+  title: "图谱如何把不同来源的记录关联起来？",
+  blurb: "图谱主要通过「同一对象」谓词，把人物关联到通讯录、照片、联系方式或应用中的记录。",
 };
 
 /* ---------- small local helpers ---------- */
@@ -91,7 +90,7 @@ function factCard(f) {
   box.style.padding = '12px 14px';
   box.style.marginBottom = '8px';
   const head = h('div', { class: 'card-head' });
-  head.appendChild(h('h3', { text: f.statement_class_label || f.label }));
+  head.appendChild(h('h3', { text: chartLabel(f.statement_class_label || f.label) }));
   head.appendChild(h('span', { class: 'muted mono', text: f.predicate }));
   box.appendChild(head);
 
@@ -135,7 +134,7 @@ async function openPerson(id) {
     return;
   }
 
-  body.appendChild(h('div', { class: 'view-kicker', text: d.class_label || 'entity' }));
+  body.appendChild(h('div', { class: 'view-kicker', text: chartLabel(d.class_label || 'entity') }));
   body.appendChild(h('h2', { text: d.name || "该实体没有名字" }));
   const tags = h('div');
   tags.style.margin = '6px 0 14px';
@@ -144,7 +143,7 @@ async function openPerson(id) {
   tags.appendChild(pill(` ${d.referrers.length}入站参考号${d.referrers.length === 1 ? '' : 's'} `));
   if (d.expired_facts) tags.appendChild(pill(` ${d.expired_facts}撤回事实`, 'warning'));
   body.appendChild(tags);
-  body.appendChild(h('div', { class: 'mono muted', text: 'entity ' + d.id }));
+  body.appendChild(h('div', { class: 'mono muted', text: '实体 ' + d.id }));
 
   /* namespaces it resolves into */
   body.appendChild(h('h3', { text: "解析为" }));
@@ -156,7 +155,7 @@ async function openPerson(id) {
       d.namespaces.map(n => [
         n.ns,
         n.note,
-        n.resolves ? n.resolves.store : "无法从此捆绑包中解析",
+        n.resolves ? n.resolves.store : "无法从此数据副本中解析",
         n.resolves ? n.resolves.how : '—',
       ]),
     ));
@@ -188,7 +187,7 @@ async function openPerson(id) {
   }
 
   /* the facts */
-  body.appendChild(h('h3', { text: 'Every fact carried on this entity' }));
+  body.appendChild(h('h3', { text: "该实体所承载的每一个事实" }));
   for (const f of d.facts) body.appendChild(factCard(f));
 }
 
@@ -231,11 +230,11 @@ export async function render(root) {
   root.appendChild(split);
 
   root.appendChild(callout(
-    "图表将一个人跨商店融合的程度有多远",
+    "图表将一个人跨数据库融合的程度有多远",
     `一个实体可以携带联系人 ID、电话和邮件句柄、 ` +
     `Photos 面对集群、日历座位和已安装的应用程序并排。 ` +
     `类似的实体存在 -${full(fanout.multi)}或${full(fanout.people)}存在。另一个${full(fanout.people - fanout.multi)}  ` +
-    `恰好携带其中一个，或者只携带一个会议席位。此页面以登陆多家商店的产品开头。`,
+    `恰好携带其中一个，或者只携带一个会议席位。此页面以登陆多家数据库的产品开头。`,
     'warning'));
 
   // stackedBar tops out at six segments: keep the five largest single-namespace
@@ -257,7 +256,7 @@ export async function render(root) {
     legend: legend(segs.map(s => ({ label: s.label, color: s.color })), 'rect'),
     chart: stackedBar(segs),
     table: tableView(
-      ['namespace combination', 'people', 'share', "命名空间"],
+      ["命名空间组合", 'people', 'share', "命名空间"],
       fanout.combos.map(c => [c.key, full(c.people), pct(c.people, fanout.people), c.degree]),
     ),
   }));
@@ -311,7 +310,7 @@ export async function render(root) {
       color: r.external ? 'var(--series-1)' : 'var(--text-muted)',
     })), { labelW: 140 }),
     legend: legend([
-      { label: "指向另一家商店", color: 'var(--series-1)' },
+      { label: "指向另一家数据库", color: 'var(--series-1)' },
       { label: "留在图内（边、URI、枚举）", color: 'var(--text-muted)' },
     ], 'rect'),
     table: tableView(
@@ -341,15 +340,15 @@ export async function render(root) {
   root.appendChild(figure({
     title: funnel.exceptions.length
       ? `几乎每个跨存储引用都流经一个谓词，${full(funnel.exceptions.length)}例外${funnel.exceptions.length === 1 ? '' : 's'} `
-      : 'Every cross-store reference flows through one predicate',
+      : "每个跨存储引用都流经一个谓词",
     note: `${full(funnel.main_occurrences)} of ${full(funnel.occurrences)} references into other stores are carried by ` +
           `${funnel.main_predicate} "${funnel.main_label}". ` +
           (funnel.exceptions.length
             ? `测量异常：${funnel.exceptions.map(e => ` ${full(e.occurrences)}${e.ns}${e.predicate}“${e.label}”上的参考`).join(', ')}。 `
-            : 'No exception was found. ') +
+            : "没有发现异常。 ") +
           `${funnel.single_predicate_namespaces} of ${funnel.namespaces} namespaces use one predicate and nothing else. ` +
           (funnel.exceptions.length ? '' : `一个 WHERE 子句就是整个连接表面。 `) +
-          `(Internal ${full(funnel.internal_occurrences)} references — entity-to-entity edges, URIs and the association enum — ` +
+          `（内部${full(funnel.internal_occurrences)}引用 — 实体到实体的边、URI 和关联枚举 — ` +
           `分布在${funnel.internal_predicates}谓词中，这使得单谓词结果有意义。）`,
     chart: bars(ext.map(r => ({
       label: r.ns, value: r.occurrences,
@@ -378,7 +377,7 @@ export async function render(root) {
     title: "联系人参考，与真实地址簿匹配",
     wide: true,
     note: ` ${full(contacts.matched)}或${full(contacts.values)}不同的触点参考 (${pct(contacts.matched, contacts.values)}) ` +
-          `解析为此捆绑包中提供的地址簿文件中的一张卡片，涵盖 ` +
+          `解析为此数据副本中提供的地址簿文件中的一张卡片，涵盖 ` +
           ` ${full(contacts.entities_matched)}${full(contacts.entities)}图实体。 ` +
           (contacts.forms.length > 1
             ? `它们采用${full(contacts.forms.length)}值形式 (${contacts.forms.map(f => f.form).join(', ')})， ` +
@@ -402,7 +401,7 @@ export async function render(root) {
 
   root.appendChild(figure({
     title: "引用位于哪个地址簿文件中",
-    note: ` ${full(contacts.card_files.length)}地址簿文件包含在此捆绑包中，并且 ` +
+    note: ` ${full(contacts.card_files.length)}地址簿文件包含在此数据副本中，并且 ` +
           ` ${full(contacts.card_files.filter(b => b.person_cards).length)}其中持有真人卡。每场比赛都落入 ` +
           `那些；其他人则没有贡献。原始记录计数由同步存根主导，并且没有说明有多少 ` +
           `人一档。`,
@@ -423,11 +422,11 @@ export async function render(root) {
   ]));
   ph.appendChild(note(
     `此处测量：所有${full(photos.values)}值共用一个 ` +
-    `length, ${full(photos.uuid_shaped)} of them begin with a plain UUID, and the remainder is a constant library-scope suffix. ` +
+    `长度，其中${full(photos.uuid_shaped)}以普通 UUID 开头，其余部分是常量库范围后缀。 ` +
     ` ${photos.decodes_as_32_byte_hash === 0 ? 'None' : full(photos.decodes_as_32_byte_hash)}在严格的 base64 下解码为 32 字节值 — ` +
     `它们是具有固定形状的明文标识符，而不是摘要。 ` +
     `${full(photos.resolved)} of ${full(photos.values)} match a person row in the Photos library on this machine ` +
-    `(${full(photos.photos_person_rows)} clusters exist there in total).`));
+    `（总共存在${full(photos.photos_person_rows)}簇）。`));
   ph.appendChild(meter({ value: photos.resolved, max: photos.values, label: "面部参考" }));
   ph.appendChild(tableView(
     ['measurement', 'value'],
@@ -437,7 +436,7 @@ export async function render(root) {
      ["不同值长度", photos.lengths.map(l => `${l.length} chars ×${full(l.values)}`).join(', ')],
      ["常数后缀", photos.suffixes.map(s => `${s.suffix} ×${full(s.values)}`).join(', ')],
      ["解码为 32 字节哈希", full(photos.decodes_as_32_byte_hash)],
-     ['resolves in Photos', `${full(photos.resolved)} of ${full(photos.values)}`],
+     ["在照片中解析", `${full(photos.resolved)} of ${full(photos.values)}`],
      ["同级明文面", full(photos.sibling_plaintext_facet)]],
   ));
   corr.appendChild(ph);
@@ -446,17 +445,17 @@ export async function render(root) {
   const sg = calendar.namespaces.find(n => n.ns === 'sgEvent');
   const ev = h('section', { class: 'card' });
   ev.appendChild(h('header', { class: 'card-head' }, [
-    h('h3', { text: "日历代币，从日历商店重新派生" }),
+    h('h3', { text: "日历代币，从日历数据库重新派生" }),
   ]));
   ev.appendChild(note(calendar.preimages === 0
-    ? `日历商店不存在于该捆绑包中，因此构建 ` +
+    ? `日历数据库不存在于该数据副本中，因此构建 ` +
       `无法在这里进行测试 - 该小组报告缺席而不是匹配率。`
-    : `哈希商店合格 ` +
+    : `哈希数据库合格 ` +
     `复合 — 日历存储的持久 ID、冒号、项目的唯一标识符 — 以及对摘要进行 Base64 编码 ` +
     `reproduces ${ek ? full(ek.resolved) : '0'} of ${ek ? full(ek.tokens) : '0'} tokens against the ` +
     ` ${full(calendar.preimages)}日历项目。 ` +
     `应用于邮件建议命名空间的相同构造重现了${sg ? full(sg.resolved) : '0'} ` +
-    `${sg ? full(sg.tokens) : '0'} — that store is genuinely not in this bundle, which is a bounded negative rather than a failure.`));
+    ` ${sg ? full(sg.tokens) : '0'}- 该数据库确实不在这个数据副本中，这是一个有限的负面因素而不是失败。`));
   if (ek) ev.appendChild(meter({ value: ek.resolved, max: ek.tokens, label: "日历代币" }));
   ev.appendChild(tableView(
     ['namespace', "独特代币", 'resolved', 'live', 'retracted'],
@@ -467,7 +466,7 @@ export async function render(root) {
 
   const ap = h('section', { class: 'card' });
   ap.appendChild(h('header', { class: 'card-head' }, [
-    h('h3', { text: "代币方案，在商店内经过验证" }),
+    h('h3', { text: "代币方案，在数据库内经过验证" }),
   ]));
   ap.appendChild(note(
     `应用程序命名空间是受控实验，因为${full(apps.with_plaintext)}软件实体携带不透明 ` +
@@ -475,8 +474,8 @@ export async function render(root) {
     ` ${full(apps.reproduced)}超出了${full(apps.with_plaintext)}的时间——无盐，没有秘密，每个标识符一次猜测。 ` +
     `这就是上面的日历测试所依赖的，这就是为什么“不透明令牌”不是隐私属性：它击败了 ` +
     `浏览，不猜测。${full(apps.entities - apps.with_plaintext)}实体携带一个令牌，旁边没有明文； ` +
-    `those are recoverable the same way, from a public list of bundle ids.`));
-  ap.appendChild(meter({ value: apps.reproduced, max: apps.with_plaintext, label: 'app tokens reproduced from their plaintext' }));
+    `这些可以通过相同的方式从捆绑 ID 的公共列表中恢复。`));
+  ap.appendChild(meter({ value: apps.reproduced, max: apps.with_plaintext, label: "应用程序令牌从其明文复制" }));
   ap.appendChild(tableView(
     ['measurement', 'value'],
     [["实体", full(apps.entities)],
@@ -492,13 +491,13 @@ export async function render(root) {
   root.appendChild(callout(
     "为什么可解决很重要",
     `命名空间是否不透明或可解析是整个问题：它决定是否 ` +
-    `a copy of this file is a list of hashes or a working index into the photo library and the calendar. The panels ` +
+    `该文件的副本是哈希列表或照片库和日历的工作索引。面板 ` +
     `给出了每个的测量速率。`));
 
   /* ---- 7. the handle reverse index ---- */
 
   root.appendChild(figure({
-    title: "触点手柄带有 Apple 存储的标签",
+    title: "触点通信标识符带有 Apple 存储的标签",
     note: ` ${full(handles.phone)}电话方面和${full(handles.mail)}邮件方面悬挂具体的联系信息 ` +
           `声明。用苹果哨兵语法包装的标签在这里被解开；显示自由文本和本地化标签 ` +
           `逐字记录，因为用户键入了它们。`,
@@ -512,7 +511,7 @@ export async function render(root) {
   const CAP = 60;
   const idx = h('section', { class: 'card card-wide' });
   const idxHead = h('header', { class: 'card-head' });
-  idxHead.appendChild(h('h3', { text: "手柄→人：反向索引" }));
+  idxHead.appendChild(h('h3', { text: "通信标识符→人：反向索引" }));
   let revealed = false;
   const rowsBox = h('div');
   const paint = () => {
@@ -538,15 +537,15 @@ export async function render(root) {
     });
   };
   const revealBtn = h('button', {
-    class: 'ghost', type: 'button', text: "显露手柄",
-    onclick: () => { revealed = !revealed; revealBtn.textContent = revealed ? "面罩手柄" : "显露手柄"; paint(); },
+    class: 'ghost', type: 'button', text: "显露通信标识符",
+    onclick: () => { revealed = !revealed; revealBtn.textContent = revealed ? "面罩通信标识符" : "显露通信标识符"; paint(); },
   });
   idxHead.appendChild(revealBtn);
   idx.appendChild(idxHead);
   idx.appendChild(note(
-    `${full(handles.handles)} distinct handles resolve to ${full(handles.people)} person entities, ` +
+    ` ${full(handles.handles)}不同的句柄解析为${full(handles.people)}个人实体， ` +
     ` ${full(handles.named_people)}带有一个名字。${full(handles.shared_handles)}处理多个解析 ` +
-    `entity — the same human stored twice. Handles are masked until you ask; showing the first ${full(Math.min(CAP, handles.rows.length))} ` +
+    `实体——同一个人存储了两次。句柄会被遮盖，直到您询问为止；显示第一个${full(Math.min(CAP, handles.rows.length))}  ` +
     `of ${full(handles.rows.length)} rows.`));
   idx.appendChild(rowsBox);
   paint();
@@ -559,14 +558,14 @@ export async function render(root) {
       `nm_handleIdentifier carries ${full(hp.rows_)} rows across ${full(hp.entities)} entities and exactly ` +
       ` ${full(hp.distinct_values)}不同值${s(hp.distinct_values)}— ` +
       `${hp.values.map(v => `"${v.value}"`).join(', ')}. It is a field-name marker, not a phone book. ` +
-      `可触及的手柄是上面的${full(handles.phone + handles.mail)}面；任何引用谓词的东西 ` +
+      `可触及的通信标识符是上面的${full(handles.phone + handles.mail)}面；任何引用谓词的东西 ` +
       `行计数作为可拨值的计数是错误的。`,
       'warning'));
   }
 
   if (reach.available) {
     root.appendChild(figure({
-      title: "手柄停止处",
+      title: "通信标识符停止处",
       note: `相同的句柄，针对本机上的对话存储 chat.db 进行了外部测试。 ` +
             `${full(reach.chat_reached)} of ${full(reach.chat_handles)} conversation handles can be matched back to a person the ` +
             `看图就知道了。${full(reach.phone_exact)}电话值与对话句柄完全匹配；放宽比较 ` +
@@ -576,7 +575,7 @@ export async function render(root) {
                      label: "chat.db 句柄可从图中到达" }),
       table: tableView(['measurement', 'value'],
         [["图手机值", full(reach.phone_values)],
-         ['graph mail values', full(reach.mail_values)],
+         ["图邮件值", full(reach.mail_values)],
          ["句柄", full(reach.chat_handles)],
          ["手机匹配，准确", full(reach.phone_exact)],
          ["电话匹配，最后九位数字", full(reach.phone_by_tail)],
@@ -584,8 +583,8 @@ export async function render(root) {
     }));
   } else {
     root.appendChild(figure({
-      title: "手柄停止处",
-      note: "chat.db 不存在于该捆绑包中，因此无法在此处测量向外句柄连接。",
+      title: "通信标识符停止处",
+      note: "chat.db 不存在于该数据副本中，因此无法在此处测量向外句柄连接。",
       chart: h('div', { class: 'empty', text: "此设备上没有对话存储" }),
     }));
   }
@@ -593,15 +592,15 @@ export async function render(root) {
   /* ---- 8. contact-information rollup ---- */
 
   root.appendChild(figure({
-    title: 'How many reachable handles the graph holds per person',
+    title: "图表中每人拥有多少个可达通信标识符",
     note: `${full(rollup.people)} of ${full(fanout.people)} person entities carry contact information at all ` +
           `(${pct(rollup.people, fanout.people)})，跨${full(rollup.phone_facets)}电话和 ` +
-          `${full(rollup.mail_facets)} mail facets. ` +
+          ` ${full(rollup.mail_facets)}邮件方面。 ` +
           ` ${full((rollup.histogram.find(b => b.handles === 1) || { people: 0 }).people)}可以通过一种方式到达。`,
     chart: bars(rollup.histogram.map(b => ({
-      label: ` ${b.handles}手柄${s(b.handles)} `, value: b.people, meta: "个人实体",
+      label: ` ${b.handles}通信标识符${s(b.handles)} `, value: b.people, meta: "个人实体",
     })), { labelW: 110 }),
-    table: tableView(["手柄固定", 'people', "具有联系信息的人员比例"],
+    table: tableView(["通信标识符固定", 'people', "具有联系信息的人员比例"],
       rollup.histogram.map(b => [b.handles, full(b.people), pct(b.people, rollup.people)])),
   }));
 
@@ -612,7 +611,7 @@ export async function render(root) {
     h('span', { class: 'muted', text: `top ${full(Math.min(ROLL_CAP, rollup.rows.length))} of ${full(rollup.rows.length)}` }),
   ]));
   rollCard.appendChild(note(
-    'One row per person entity that carries any contact information, with the Apple labels unwrapped and the identity ' +
+    "每人一行实体，带有任何联系信息，并带有打开的 Apple 标签和身份 " +
     "命名空间。仅计数 — 打开一行以查看其保存的值。"));
   const rollTable = tableView(
     ['person', 'phones', 'mails', 'statements', 'labels', "身份命名空间", ''],
@@ -632,10 +631,10 @@ export async function render(root) {
   /* ---- 9. the attendee footnote ---- */
 
   root.appendChild(figure({
-    title: "日历受邀者如何决定其他商店",
-    note: `${full(fanout.attending)} person entities are invited to at least one event. ` +
-          `${full(fanout.attendees_with_identity_ns)} of them also ` +
-          ` ${fanout.attendees_with_identity_ns === 1 ? 'resolves' : 'resolve'}到另一家商店的一个人记录； ` +
+    title: "日历受邀者如何决定其他数据库",
+    note: ` ${full(fanout.attending)}个人实体被邀请参加至少一项活动。 ` +
+          ` ${full(fanout.attendees_with_identity_ns)}其中还有 ` +
+          ` ${fanout.attendees_with_identity_ns === 1 ? 'resolves' : 'resolve'}到另一家数据库的一个人记录； ` +
           `其余部分通过会议邀请上的电子邮件句柄被图表所知，仅此而已。 ` +
           `每个命名空间表显示了它们的着陆位置。`,
     chart: meter({ value: fanout.attendees_with_identity_ns, max: fanout.attending,

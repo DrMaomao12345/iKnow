@@ -789,7 +789,7 @@ def person(params):
     try:
         eid = int(raw)
     except (TypeError, ValueError):
-        return {"found": False, "reason": "an entity id is required"}
+        return {"found": False, "reason": "需要提供实体 ID"}
 
     names = _names()
     owner = vocab.owner_id()
@@ -820,7 +820,7 @@ def person(params):
                 "timestamp": st["timestamp"],
             })
     if not facts:
-        return {"found": False, "reason": "no facts carry this entity as their subject"}
+        return {"found": False, "reason": "没有以该实体为主体的图谱记录"}
 
     # what it is
     klass = None

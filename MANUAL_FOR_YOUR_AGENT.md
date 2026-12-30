@@ -42,48 +42,39 @@
 
 ## 2. 访问
 
-### 2.1 完完全磁盘访问权限权限
+### 2.1 完全磁盘访问权限
 
-TCC 保护数据库。添加运行 shell 的应用程序（终端、iTerm、
-VS Code，Claude 桌面应用程序，...）在系统设置 → 隐私和安全下
-→ Full Disk Access，然后退出并重新打开。没有它，打开失败
-`unable to open database file`：权限问题，而不是丢失文件。一个
-沙盒代理还需要对`~/Library/IntelligencePlatform`的读取权限，
-`~/Library/Messages`, `~/Library/Group Containers/group.com.apple.calendar`,
-`~/Library/Application Support/AddressBook`和`~/Pictures`。
+macOS 通过 TCC 隐私权限保护这些数据库。在“系统设置”→“隐私与安全性”→“完全磁盘访问权限”下添加运行 shell 的应用程序（终端、iTerm、VS Code、Claude 桌面应用程序等），然后退出并重新打开它。如果没有它，打开会失败并显示`unable to open database file`：权限问题，而不是丢失文件。沙盒代理还需要对`~/Library/IntelligencePlatform`、`~/Library/Messages`、`~/Library/Group Containers/group.com.apple.calendar`、`~/Library/Application Support/AddressBook`和`~/Pictures`的读取访问权限。
 
 ```sh
 sqlite3 "file:$HOME/Library/IntelligencePlatform/graph.db?mode=ro" \
   "select count(*) from stable_graph" && echo readable
 ```
 
-当所有者完成后，提醒他们可以再次关闭完整磁盘访问：
-它涵盖了从该应用程序运行的所有内容。
+当设备所有者查询完毕后，提醒他们可以再次关闭“完全磁盘访问权限”：它涵盖了从该应用程序运行的所有内容。
 
-### 2.2 一切都在
+### 2.2 文件位置
 
-|什么 |路径|
+| 数据来源 | 路径 |
 |---|---|
-|图表及其预测|`~/Library/IntelligencePlatform/`|
-|本体（SQLite）|`~/Library/IntelligencePlatform/ontology.db`|
-|本体（JSON）|`Resources/`在`IntelligencePlatformCore.framework`下，在`/System/Library/PrivateFrameworks/`|
-|留言 |`~/Library/Messages/chat.db`|
-|日历 |`~/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb`|
-|联系人（每个帐户一个） |`~/Library/Application Support/AddressBook/Sources/<source>/AddressBook-v22.abcddb`|
-|照片 |`~/Pictures/<library>.photoslibrary/database/Photos.sqlite`|
+| 图谱及其派生视图 | `~/Library/IntelligencePlatform/` |
+| 本体论（SQLite） | `~/Library/IntelligencePlatform/ontology.db` |
+| 本体（JSON） | `Resources/`在`IntelligencePlatformCore.framework`下，在`/System/Library/PrivateFrameworks/`下 |
+| 信息 | `~/Library/Messages/chat.db` |
+| 日历 | `~/Library/Group Containers/group.com.apple.calendar/Calendar.sqlitedb` |
+| 联系人（每个帐户一个） | `~/Library/Application Support/AddressBook/Sources/<source>/AddressBook-v22.abcddb` |
+| 照片 | `~/Pictures/<library>.photoslibrary/database/Photos.sqlite` |
 
-### 2.3 开店
+### 2.3 以只读模式打开数据库
 
-从`~/Library/IntelligencePlatform`开始`sqlite3`：配方使用相对
-`file:`路径，SQL 不会扩展`~`。将`:id`与
-`.param set :id <entity id>`.
+从`~/Library/IntelligencePlatform`开始`sqlite3`：查询示例使用相对`file:`路径，并且 SQL 不会扩展`~`。将`:id`与`.param set :id <entity id>`绑定。
 
 ```sh
 cd ~/Library/IntelligencePlatform
 sqlite3 -header -column "file:graph.db?mode=ro"
 ```
 
-在 Python 中，保留`text_factory`行；某些列不是有效的 UTF-8：
+在Python中，保留`text_factory`行；某些列不是有效的 UTF-8：
 
 ```python
 import sqlite3, os
@@ -94,55 +85,41 @@ def ro(path):
     return c
 ```
 
-### 2.4 iKnow 快捷键
+### 2.4 iKnow 查询接口
 
-通过`sys.path`上的此存储库，`from api import db, vocab`（标准
-库，无服务器）给出`db.query("graph/graph.db", sql)`，`vocab.owner_id()`，
-`vocab.name_of(eid)`、`vocab.statements("stable_graph", subject=eid)`（小平面
-折叠成语句），`vocab.plabel`/`vocab.clabel`（解码代码），
-`vocab.source_names(mask)`和`db.apple_time(v)`。嵌套数据库的命名为
-`__`为`/`(`graph/Artifacts__siri__remembers__view.db`);`sources/chat.db`,
-`sources/Calendar.sqlitedb`和`sources/Photos.sqlite`找到源数据库。
+通过`sys.path`上的此存储库，`from api import db, vocab`（标准库，无服务器）提供`db.query("graph/graph.db", sql)`，`vocab.owner_id()`，`vocab.name_of(eid)`，`vocab.statements("stable_graph", subject=eid)`（方面折叠成语句），`vocab.plabel`/`vocab.clabel`（解码代码），`vocab.source_names(mask)`和`db.apple_time(v)`。嵌套存储以`__`命名，即`/`(`graph/Artifacts__siri__remembers__view.db`)；`sources/chat.db`、`sources/Calendar.sqlitedb`和`sources/Photos.sqlite`查找来源数据库。
 
-如果所有者运行`python3 server.py`，则每个页面的 JSON 位于
-`http://127.0.0.1:8765/api/<page>` (`overview`, `identity`, `person?id=`,
-`kinship`, `comms`, `calendar`, `social`, `faces`, `certainty`, `retractions`,
-、`device`、`exposure`）。从服务器打印的链接发送令牌
-（`-H "Authorization: Bearer $TOKEN"`）；向主人索要，因为它改变了
-各起。`401`表示重新启动。添加`redact=1`替换姓名、电话
-当所有者将分享您的
-号码和带有编号替身的地址时
-输出。
+如果所有者运行`python3 server.py`，则每个页面的 JSON 位于`http://127.0.0.1:8765/api/<page>`（`overview`、`identity`、`person?id=`、`kinship`、`comms`、`calendar`、`social`、`faces`、`certainty`、`retractions`、`device`、`exposure`）。从服务器打印的链接发送令牌（`-H "Authorization: Bearer $TOKEN"`）；向所有者询问它，因为它每次启动都会改变。`401`表示重新启动。当所有者共享您的输出时，添加`redact=1`以用编号替身替换姓名、电话号码和地址。
 
 ---
 
-## 3. 数据库
+## 3. 数据库及主要表
 
 下`~/Library/IntelligencePlatform`。忽略`-fullRebuild.db`暂存副本。
 
-|文件|桌子|什么 |
+| 文件 | 表格 | 什么 |
 |---|---|---|
-|`graph.db`|`stable_graph`、`event_graph`、`expired_*`、`graph_state`| **图表**：人员、组织、地点、应用程序、群体；日历事件；撤回行|
-|`ontology.db`|`class`、`predicate`|解码每个代码 |
-|`Artifacts/entityTagging/entityTagging.db`|`entity_tagging`| **关系记分卡** (§6.6) |
-|`Artifacts/siri/remembers/view.db`|`interactions`、`entities`、`interactionEntities`| **交互日志**：作为元数据的消息和通话，无文本 (§6.8) |
-|`Artifacts/internal/views.db`|`handle_id`、`phperson_id_map`、`entity_alias`、`people_relationship`、… |身份映射、别名、行为事件流 |
-|`Artifacts/entityRelevance/`中的`entityRelevanceInferences.db`|`person_entity_relevance`，……|相关性排名（§6.10）|
-|`entityImportanceSignals.db`，同一目录 |`entityImportanceSignalsIDMap`|最喜欢的、紧急联系人和 iCloud 家庭标志 (§6.7) |
-|`Artifacts/feature/features.db`|`kv`|计分卡和排名的输入（§6.13） |
-|`views.db`|`viewConfigRecord`、`viewState`|存在哪些视图、它们读取什么、何时运行 |
-|`globalKnowledge.db`|`static_graph`、`live_graph`| **非个人**：Apple 参考知识，以及设备外查找的缓存 |
-|`behaviors.db`|`histogram`，……|行为直方图（应用程序、位置、Wi-Fi、焦点）；与图的关系未建立|
+| `graph.db` | `stable_graph`, `event_graph`, `expired_*`, `graph_state` | **图表**：人员、组织、地点、应用程序、群体；日历事件；撤回的行 |
+| `ontology.db` | `class`, `predicate` | 解码每个代码 |
+| `Artifacts/entityTagging/entityTagging.db` | `entity_tagging` | **关系评分表**（§6.6） |
+| `Artifacts/siri/remembers/view.db` | `interactions`, `entities`, `interactionEntities` | **交互日志**：消息和通话作为元数据，无文本（§6.8） |
+| `Artifacts/internal/views.db` | `handle_id`, `phperson_id_map`, `entity_alias`, `people_relationship`, … | 身份映射、别名、行为事件流 |
+| `entityRelevanceInferences.db`于`Artifacts/entityRelevance/` | `person_entity_relevance`, … | 相关性排名（§6.10） |
+| `entityImportanceSignals.db`，同目录 | `entityImportanceSignalsIDMap` | 最喜欢的、紧急联系人和 iCloud 家庭标志（§6.7） |
+| `Artifacts/feature/features.db` | `kv` | 记分卡和排名的输入（§6.13） |
+| `views.db` | `viewConfigRecord`, `viewState` | 存在哪些视图、它们读什么、何时运行 |
+| `globalKnowledge.db` | `static_graph`, `live_graph` | **非个人**：Apple 参考知识，以及设备外查找的缓存 |
+| `behaviors.db` | `histogram`, … | 行为直方图（应用程序、位置、Wi-Fi、焦点）；与图的关系不成立 |
 
-其他`Artifacts/`存储主要是每个消费者的图形行副本。
+其他`Artifacts/`存储主要是图表行的每个消费者副本。
 
 ---
 
-## 4.三重数据库
+## 4. 三元组数据库
 
-### 4.1 架构
+### 4.1 表结构
 
-`stable_graph`、`event_graph`及其`expired_`双胞胎共享以下列：
+`stable_graph`、`event_graph`和它们的`expired_`双胞胎共享这些列：
 
 ```sql
 subject                INTEGER  -- entity id, 64-bit
@@ -156,89 +133,53 @@ sourceDuplicates       TEXT     -- the source records it came from, 0x1E-separat
 timestamp              DOUBLE   -- Apple absolute time: when the row was written
 ```
 
-### 4.2层
+### 4.2 图谱分层
 
-`stable_graph`：人、组织、地点、团体、应用程序、所有者。
-`event_graph`：日历事件和预订。`expired_*`：撤回行，
-保留了他们的信心、来源和时间戳，直到
-`graph_state.expiredTriplesPruneTimestamp` (§6.12).
+`stable_graph`：人、组织、地点、团体、应用程序、所有者。`event_graph`：日历事件和预订。`expired_*`：撤回的行，保留其置信度、来源和时间戳，直到`graph_state.expiredTriplesPruneTimestamp`（第 6.12 节）。
 
-### 4.3具体化
+### 4.3 陈述及其附属字段
 
-具有`relationshipId = 0`和`relationshipPredicate = ''`的一行是普通的
-属性。否则它就是**声明的一个方面**：各个方面共享
-`subject`、`predicate`和`relationshipId`，各携带一个
-`relationshipPredicate`及其值。电话号码是`PS520`声明
-带有面`PS1`=`CS97`（其类型），`PS407`= 数量，`PS740`=
-标签。按`relationshipId`分组并以`relationshipPredicate`为轴
-列出，因为分面重复（每个组成员一个`PS566`）。计算行数
-方面，而不是事实。
+具有`relationshipId = 0`和`relationshipPredicate = ''`的行是普通属性。否则它是**声明的一个方面**：方面共享`subject`、`predicate`和`relationshipId`，并且每个方面都携带一个`relationshipPredicate`及其值。电话号码是一个`PS520`语句，其中包含面`PS1`=`CS97`（其类型），`PS407`= 号码，`PS740`= 标签。由于分面重复（每个组成员一个`PS566`），因此按`relationshipId`分组并以`relationshipPredicate`为轴旋转到列表中。计算行数计算的是方面，而不是事实。
 
-### 4.4 Id 和对象值
+### 4.4 标识符和对象值
 
-- 实体 ID 为有符号 64 位且超过 2^53。无论在哪里，都将它们作为字符串保存
-  JavaScript 或浮点数接触它们。
-- 参考文字为`md:<id>`；跟随它
-  `CAST(substr(object, 4) AS INTEGER)`。裸整数永远不是引用。
+- 实体 ID 是有符号的 64 位且超过 2^53。只要 JavaScript 或浮点数接触到它们，就将它们保留为字符串。
+- 参考文本为`md:<id>`；跟随`CAST(substr(object, 4) AS INTEGER)`。裸整数永远不是引用。
 - 命名空间由头允许列表识别，而不是通过在`:`上拆分来识别。
 
-|头|指向|可以解决吗？ |
+| 头 | 点于 | 可以解决吗？ |
 |---|---|---|
-|`md:`|该图中的另一个实体 |是的 |
-|`cnContact:`|一条联系人记录：`<UUID>:ABPerson`|是的，逐字记录 (§7.1) |
-|`phPerson:`|照片人物集群：`<ZPERSONUUID>/L0/<nnn>`|是（第 7.2 节）|
-|`ekEvent:`| EventKit 事件：`<store persistent_id>:<item unique_identifier>`的 base64 SHA-256 |是的，通过散列（§7.3） |
-|`lsBundleRecord:`|已安装的应用程序：捆绑包 ID 的 base64 SHA-256 |是的，通过散列|
-|`sgEvent:`,`sgContact:`| Siri 建议在邮件和消息中找到的事件和联系人 |没有 |
-|`inPerson:`|一个有志者|没有 |
-|`faFamilyCircle:`|家庭共享圈|不，但相同的标记意味着同一个圆 |
-|`tel:`、`mailto:`、`http:`、`https:`| URI |不适用 |
+| `md:` | 该图中的另一个实体 | 是的 |
+| `cnContact:` | 一条联系人记录：`<UUID>:ABPerson` | 是的，逐字记录（§7.1） |
+| `phPerson:` | 照片人物集群：`<ZPERSONUUID>/L0/<nnn>` | 是（第 7.2 节） |
+| `ekEvent:` | EventKit 事件：`<store persistent_id>:<item unique_identifier>`的 base64 SHA-256 | 是的，通过散列（§7.3） |
+| `lsBundleRecord:` | 已安装的应用程序：捆绑包 ID 的 base64 SHA-256 | 是的，通过散列 |
+| `sgEvent:`, `sgContact:` | Siri 建议在邮件和消息中找到的事件和联系人 | 不 |
+| `inPerson:` | 一个有意图的人 | 不 |
+| `faFamilyCircle:` | 家庭共享圈 | 不，但相同的标记意味着同一个圆 |
+| `tel:`, `mailto:`, `http:`, `https:` | URI | n/a |
 
-`PS407`和`PS406`方面还保存电话号码和邮件地址
-文字。散列命名空间是未加盐的，因此是假名的，而不是匿名的。
-对象中的日期为 JSON (`NSDateComponents`:`year`,`month`,`day`,`hour`,
-`minute`、`timeZone.identifier`、……）；使用`json_extract`阅读它们。全天
-条目没有`hour`。`nm_imputed*`刻面是文本形式的 Apple 时间。
+`PS407`和`PS406`方面还将电话号码和邮件地址作为文字保存。散列命名空间是未加盐的，因此是假名的，而不是匿名的。对象中的日期为 JSON (`NSDateComponents`:`year`,`month`,`day`,`hour`,`minute`,`timeZone.identifier`, ...);用`json_extract`阅读它们。全天条目没有`hour`。`nm_imputed*`刻面是 Apple 时间文本。
 
-### 4.5 出处
+### 4.5 数据来源
 
-- **`confidence`** 主要跟踪哪个摄取写入了该行（联系人 1.0、
-  照片 0.9，数据库中检查的大多数其他 0.7-0.8），不确定。 0.8
-  可能意味着“由 0.8 源编写”。
-- **`sources`** 是一个位掩码：测试`sources & (1<<n)`，而不是`GROUP BY sources`。
-  该映射是根据经验得出的：
+- **`confidence`** 主要跟踪哪个摄取写入了该行（联系人 1.0，照片 0.9，数据库中检查的大多数其他 0.7-0.8），不确定。 0.8 可能意味着“由 0.8 的来源编写”。
+- **`sources`** 是位掩码：测试`sources & (1<<n)`，而不是`GROUP BY sources`。该映射是根据经验得出的：
 
-  |比特|摄取|
-  |---|---|
-  | 0 |联系方式 |
-  | 1 |意图（INPerson）|
-  | 5 |人脸簇照片 |
-  | 8 |日历（EventKit）|
-  | 10 | 10建议联系 |
-  | 11 | 11活动建议 |
-  | 13 |家庭共享|
-  | 15 | 15应用目录 |
+  |比特|摄取| |---|---| | 0 |联系方式 | | 1 |意图（INPerson）| | 5 |人脸簇照片 | | 8 |日历（EventKit）| | 10 | 10建议联系 | | 11 | 11活动建议 | | 13 |家庭共享| | 15 | 15应用目录 |
 
-- **`sourceDuplicates`** 列出一行后面的源记录，用
-  `char(30)`：最直接的回答“这是从哪里来的”。
-- `nm_associationReason`（在面部固定器上）持有所有者声称的和
-  模型派生的原因集中在一个枚举中。关于别名，`nm_signalLabel`
-  `*_provided_alias`来自记录并生成`derived_alias`。
+- **`sourceDuplicates`** 列出一行后面的源记录，用`char(30)`分隔：对“这是从哪里来”的最直接答案。
+- `nm_associationReason`（在面部绑定上）将所有者断言和模型派生的原因保存在一个枚举中。对于别名，`nm_signalLabel``*_provided_alias`来自记录并生成`derived_alias`。
 
-### 4.6时间
+### 4.6 时间
 
-自 2001 年以来，大多数时间戳都是 Apple 秒：
-`datetime(x + 978307200, 'unixepoch', 'localtime')`. `chat.db` `message.date`
-单位为纳秒（先除以 1e9）；事件日期为 JSON（第 4.4 节）。
-`timestamp`是图表写入该行的时间，而不是事情发生的时间。
+大多数时间戳是自 2001 年以来的 Apple 秒：`datetime(x + 978307200, 'unixepoch', 'localtime')`。`chat.db``message.date`单位为纳秒（先除以1e9）；事件日期为 JSON（第 4.4 节）。`timestamp`是图表写入该行的时间，而不是事情发生的时间。
 
 ---
 
-## 5. 词汇
+## 5. 图谱术语与代码
 
-`SB`、`CS`和`PS`代码是本体的类、语句类型和
-谓词；`nm_`代码是 Apple 的本地扩展。解码它们
-`ontology.db`:
+`SB`、`CS`和`PS`代码是本体的类、语句类型和谓词；`nm_`代码是 Apple 的本地扩展。使用`ontology.db`解码它们：
 
 ```sql
 ATTACH 'file:ontology.db?mode=ro' AS o;
@@ -247,39 +188,36 @@ FROM stable_graph g LEFT JOIN o.predicate p ON p.id = g.predicate
 GROUP BY 1 ORDER BY n DESC;
 ```
 
-类：`SB104`人·`SB10`组织·`SB152`场所·`SB2`组
-人类·`SB144`软件·`SB472`日历事件。
+类：`SB104`人·`SB10`组织·`SB152`地点·`SB2`人类组·`SB144`软件·`SB472`日历事件。
 
-|代码|含义和方面|
+| 代码 | 含义和方面 |
 |---|---|
-|`PS1`|是（类代码）|
-|`PS33`·`PS312`·`PS546`·`PS441`|名字·名字·中间名·姓|
-|`nm_isCurrentUser`|所有者（确切地说是一个实体）|
-|`PS102`|与：其他地方的命名空间引用相同 |
-|`PS520`|联系信息：`PS407`电话、`PS406`电子邮件、`PS740`标签 |
-|`nm_entityAliasRelationship`|别名：`PS89`文本、`nm_signalLabel`、`nm_confirmationConfidence`|
-​​|`nm_hasVisualIdentifier`|脸部：`nm_visualIdentifier`（照片簇）、`nm_associationReason`|
-|`PS500`|雇主：`PS45`→`md:`组织，`PS548`部门|
-|`PS753`|组：`PS566`→`md:`成员（重复）|
-|`PS317`|地址：`PS450`国家，`PS453`市，`PS316`街道，`PS315`邮政编码 |
-|`PS225`|地点：`PS107`→`md:`地点 |
-|`nm_bundleID`·`PS194`|应用程序包 ID · 发布者 |
-|`PS33`·`PS51`（事件）|标题 · **完整的描述，逐字**，通常由其他人撰写 |
-|`nm_hasDate`（事件）|`PS29`开始，`PS30`结束 |
-|`PS232`·`PS578`（事件）|参加者·组织者：`PS143`→`md:`人 |
-|`nm_virtualConferenceURL`（事件）|加入链接和拨入（这里的`tel:`不是一个人）|
+| `PS1` | 是（类代码） |
+| `PS33` · `PS312` · `PS546` · `PS441` | 姓名 · 名字 · 中间名 · 姓氏 |
+| `nm_isCurrentUser` | 所有者（确切地说是一个实体） |
+| `PS102` | 与：其他地方的命名空间引用相同 |
+| `PS520` | 联系信息：`PS407`电话、`PS406`电子邮件、`PS740`标签 |
+| `nm_entityAliasRelationship` | 别名：`PS89`文本、`nm_signalLabel`、`nm_confirmationConfidence` |
+| `nm_hasVisualIdentifier` | 脸部：`nm_visualIdentifier`（照片簇）、`nm_associationReason` |
+| `PS500` | 雇主：`PS45`→`md:`组织，`PS548`部门 |
+| `PS753` | 组：`PS566`→`md:`成员（重复） |
+| `PS317` | 地址：`PS316`街道，`PS453`市，`PS315`邮政编码，`PS450`国家 |
+| `PS225` | 地点：`PS107`→`md:`地点 |
+| `nm_bundleID` · `PS194` | 应用程序包 ID · 发布者 |
+| `PS33`·`PS51`（事件） | 标题 · **完整的描述，逐字**，通常由其他人撰写 |
+| `nm_hasDate`（事件） | `PS29`开始，`PS30`结束 |
+| `PS232`·`PS578`（事件） | 参加者·组织者：`PS143`→`md:`人 |
+| `nm_virtualConferenceURL`（事件） | 加入链接和拨入（这里的`tel:`不是一个人） |
 
-事件来自 EventKit（`sources`位 8：参加者，无描述）和
-建议（第 11 位：邮件中的描述和预订，无与会者）。
-他们没有共同的主题；不要加入他们。
+活动来自 EventKit（`sources`位 8：与会者，无描述）和建议（位 11：来自邮件的描述和预订，无与会者）。他们没有共同的主题；不要加入他们。
 
 ---
 
-## 6. 食谱
+## 6. 查询示例
 
-对抗`graph.db`除非另有说明。
+除非另有说明，否则反对`graph.db`。
 
-### 6.1 车主
+### 6.1 识别设备所有者
 
 ```sql
 SELECT subject FROM stable_graph WHERE predicate = 'nm_isCurrentUser';
@@ -287,7 +225,7 @@ SELECT subject FROM stable_graph WHERE predicate = 'nm_isCurrentUser';
 
 从每个“顶尖人物”排名中排除此 ID。
 
-### 6.2 找人
+### 6.2 查询人物
 
 ```sql
 SELECT DISTINCT subject, predicate, relationshipPredicate, object
@@ -297,12 +235,9 @@ WHERE (predicate IN ('PS33','PS312','PS441','PS546')
   AND object LIKE '%' || :name || '%';
 ```
 
-通过句柄：`PS520`的`PS407`/`PS406`方面（比较电话号码
-最后 9 位数字），或`SELECT id FROM handle_id WHERE handle = :handle`
-`internal/views.db`。许多实体没有名字；通过手柄标记它们并
-从来没有发明过一种。
+通过通信标识符：`PS520`的`PS407`/`PS406`方面（比较电话号码的最后 9 位数字），或`internal/views.db`中的`SELECT id FROM handle_id WHERE handle = :handle`。许多实体没有名字；通过它们的手柄来标记它们，并且永远不要发明它们。
 
-### 6.3 关于一个实体的一切
+### 6.3 查看实体记录
 
 ```sql
 ATTACH 'file:ontology.db?mode=ro' AS o;
@@ -324,10 +259,9 @@ UNION ALL
 SELECT 'event', subject, predicate, relationshipPredicate FROM event_graph WHERE object = 'md:' || :id;
 ```
 
-相同的 id 键`entity_tagging`、`entityImportanceSignalsIDMap`、
-`person_entity_relevance`、`handle_id`和`phperson_id_map`。
+相同的 id 键`entity_tagging`、`entityImportanceSignalsIDMap`、`person_entity_relevance`、`handle_id`和`phperson_id_map`。
 
-### 6.4 联系信息和雇主
+### 6.4 联系方式和雇主
 
 ```sql
 SELECT relationshipId,
@@ -346,8 +280,7 @@ LEFT JOIN stable_graph dep ON dep.subject = e.subject AND dep.relationshipId = e
 WHERE e.predicate = 'PS500' AND e.relationshipPredicate = 'PS45' AND e.subject = :id;
 ```
 
-从`PS740`标签上剥离`_$!<…>!$_`标记以进行显示。人脸簇
-是`nm_hasVisualIdentifier`的`nm_visualIdentifier`方面（§7.2）。
+从`PS740`标签上剥离`_$!<…>!$_`标记以进行显示。面簇是`nm_hasVisualIdentifier`的`nm_visualIdentifier`面（第 7.2 节）。
 
 ### 6.5 地址
 
@@ -361,10 +294,9 @@ FROM stable_graph WHERE predicate = 'PS317'
 GROUP BY subject, relationshipId;
 ```
 
-一个人的地址通常是从他们的名片上复制的。检查
-对象的班级 (`PS1`) 在说“X 住在”之前。
+一个人的地址通常是从他们的名片上复制的。在说“X 住在”之前检查主题的班级 (`PS1`)。
 
-### 6.6 关系记分卡
+### 6.6 关系评分表
 
 `Artifacts/entityTagging/entityTagging.db`。`mdid`是 TEXT 形式的实体 ID。
 
@@ -383,17 +315,12 @@ FROM entity_tagging t
 ORDER BY t.familyAndFriends DESC LIMIT 40;
 ```
 
-- 推断分数。大多数列都是稀疏的，只有一些量化值
-  （0.125、0.25、0.5）；`family`和`familyAndFriends`不是。他们怎么样
-  计算结果未记录。
-- 得分集群高，组织可以像家人一样得分。比较分数
-  与表的其余部分，而不是 0.5，并检查证据（§6.13）。
-- 该表没有时间戳，并且可以对实时图具有的实体进行评分
-  掉落。检查`mdid`中是否仍有行`stable_graph`。
-- 没有记录读取这些分数。不要说记分卡“决定”
-  什么的。
+- 分数是推断出来的。大多数列都是稀疏的，有一些量化值（0.125、0.25、0.5）；`family`和`familyAndFriends`不是。它们的计算方式没有记录。
+- 得分较高，组织可以像家人一样得分。将分数与表的其余部分（而不是 0.5）进行比较，并检查证据（第 6.13 节）。
+- 该表没有时间戳，可以对实时图表已删除的实体进行持续评分。检查`mdid`中是否仍有行`stable_graph`。
+- 没有任何记录可以读取这些分数。不要说记分卡“决定”任何事情。
 
-### 6.7 系列信号
+### 6.7 家庭关系线索
 
 ```sql
 -- in Artifacts/entityRelevance: entityImportanceSignals.db
@@ -402,24 +329,13 @@ FROM entityImportanceSignalsIDMap
 WHERE isFavorite OR isEmergencyContact OR isICloudFamily OR coalesce(relationshipLabel, '') <> '';
 ```
 
-共享所有者`faFamilyCircle:`代币的实体属于其家族
-分享圈；具有`sources`位 13 的`PS753`组是家庭共享
-组。这些以及所有者在“联系人”(§7.1) 中键入的关系是
-申报；推断记分卡。他们可以不同意：并列报告他们
-一边说哪个是哪个。
+共享所有者`faFamilyCircle:`代币的实体位于其家庭共享圈中；具有`sources`位 13 的`PS753`组是家庭共享组。这些以及所有者在“联系人”(§7.1) 中键入的关系均已声明；推断记分卡。他们可以不同意：并排报告并说出哪个是哪个。
 
-### 6.8 通讯
+### 6.8 通信记录
 
-`Artifacts/siri/remembers/view.db`。`interactions`每条消息有一行或
-呼叫（`domain`、`bundleId`、`direction`、`handlingStatus`、`startDate`、
-`durationSeconds`, `contentHash`, `isLocal`, `remoteDeviceId`). `entities`
-持有对应项（`type``Person`、`PersonHandle`或`MessageGroup`；`id`
-为手柄；`fields`JSON 具有`name`）。 `interactionEntities (interactionRowid,
-实体Rowid，参数）` links them, with roles such as `发送者`和
-`recipients`.
+`Artifacts/siri/remembers/view.db`。`interactions`每条消息或调用有一行（`domain`、`bundleId`、`direction`、`handlingStatus`、`startDate`、`durationSeconds`、`contentHash`、`isLocal`、`remoteDeviceId`）。`entities`持有对应项（`type``Person`、`PersonHandle`或`MessageGroup`；`id`是通信标识符；`fields`JSON 具有`name`）。`interactionEntities (interactionRowid, entityRowid, parameter)`将它们链接起来，具有`sender`和`recipients`等角色。
 
-首先确定`direction`在这台 Mac 上的含义；不要以为苹果的
-公共枚举。只有传入的交互才有`sender`：
+首先确定`direction`在这台 Mac 上的含义；不要假设苹果的公共枚举。只有传入的交互才有`sender`：
 
 ```sql
 SELECT i.direction, count(*) n,
@@ -427,8 +343,7 @@ SELECT i.direction, count(*) n,
 FROM interactions i GROUP BY 1;
 ```
 
-同理，`Calls`行的`handlingStatus`与`durationSeconds > 0`
-为通话已接通状态。顶级同行：
+同理，`Calls`行中`durationSeconds > 0`的`handlingStatus`为通话接通状态。顶级同行：
 
 ```sql
 ATTACH 'file:Artifacts/internal/views.db?mode=ro' AS iv;
@@ -445,13 +360,9 @@ WHERE e.type = 'PersonHandle'
 GROUP BY h.id ORDER BY interactions DESC LIMIT 25;
 ```
 
-当你回答时，说日志覆盖了一个有限的窗口（测量它）并且
-仅保存元数据，没有消息文本。`contentHash`是一个线程键：它很重要
-对话，而不是消息。`handle_id`是多对多。行与
-`isLocal = 0`来自所有者的另一台设备；之前数一下
-写着“在这台 Mac 上”。
+当您回答时，请说日志覆盖了有限的窗口（对其进行测量）并且仅保存元数据，不保存消息文本。`contentHash`是一个线程键：它计算对话，而不是消息。`handle_id`是多对多。带有`isLocal = 0`的行来自所有者的另一台设备；在说“在这台 Mac 上”之前先数一下它们。
 
-### 6.9日历
+### 6.9 日历
 
 ```sql
 SELECT st.subject AS event,
@@ -473,11 +384,7 @@ WHERE predicate = 'PS232' AND relationshipPredicate = 'PS143'
 GROUP BY 1 ORDER BY events DESC LIMIT 25;
 ```
 
-每个日期都是其自己的`tz`中的挂钟时间。大多数参加者只是
-他们被邀请的
-地址。仅引用问题的描述
-需要。图表包含日历的一部分；`Calendar.sqlitedb`都有了
-(§7.3).
+每个日期都是其自己的`tz`中的挂钟时间。大多数与会者只是他们被邀请的地址。仅根据问题需要引用描述。图表包含日历的一部分；`Calendar.sqlitedb`拥有所有这些（§7.3）。
 
 ### 6.10 相关性
 
@@ -489,9 +396,7 @@ SELECT mdid, round(relevanceScore, 4) AS score,
 FROM person_entity_relevance ORDER BY relevanceScore DESC LIMIT 20;
 ```
 
-`person_entity_longterm`为长视版本；`loi_entity_relevance`
-排名。它的输入包括时间、地点和 Wi-Fi 环境。的
-解释 JSON是Apple自己的归属：引用它，不要发明理由。
+`person_entity_longterm`为长视版本；`loi_entity_relevance`排名。它的输入包括时间、地点和 Wi-Fi 环境。 JSON的解释是Apple自己的归属：引用它，不要发明理由。
 
 ### 6.11 已安装的应用程序
 
@@ -503,7 +408,7 @@ FROM stable_graph WHERE predicate = 'nm_bundleID';
 
 `first_asserted`是图表写入该行的时间，而不是安装日期。
 
-### 6.12 撤回的事实
+### 6.12 图谱撤回的记录
 
 ```sql
 SELECT fate, count(*) FROM (
@@ -516,18 +421,11 @@ SELECT fate, count(*) FROM (
   FROM expired_stable_graph e) GROUP BY fate;
 ```
 
-对事件层重复。许多过期的行是重写，而不是删除。的
-存档仅可追溯到`graph_state`中的`expiredTriplesPruneTimestamp`
-（测量时为 48 小时），因此它显示的是最近的变化，而不是历史。
+对事件层重复此操作。许多过期的行是重写，而不是删除。存档仅追溯到`graph_state`中的`expiredTriplesPruneTimestamp`（测量时间为 48 小时），因此它显示最近的更改，而不是历史记录。
 
 ### 6.13 分数背后的证据
 
-`Artifacts/feature/features.db`，表`kv（视图名称，特征名称，
-子标识符名称、值)`;每人行有
-`subidentifierName = 'md:<id>'`。查看`personEntityTaggingFacts`持有事实
-标记器评估（`sameLastName`、`iCloudFamilyMember`、`photosPersonAge`、
-……）；`personEntityTagging`和`photosPersonEntityTagging`持有行为
-简介。`value`是一个`NSKeyedArchiver`plist：
+`Artifacts/feature/features.db`，表`kv (viewName, featureName, subidentifierName, value)`；每人行有`subidentifierName = 'md:<id>'`。查看`personEntityTaggingFacts`保存标记器评估的事实（`sameLastName`、`iCloudFamilyMember`、`photosPersonAge`，...）；`personEntityTagging`和`photosPersonEntityTagging`具有行为特征。`value`是一个`NSKeyedArchiver`plist：
 
 ```python
 import plistlib
@@ -538,34 +436,28 @@ def feature(blob):
     return deref(top.get("type")), deref(top.get("value"))
 ```
 
-一行表示已提出问题，而不表示答案是肯定的。算真
-值。
+一行意味着提出了问题，而不是答案是肯定的。计算真实值。
 
 ---
 
-## 7. 源数据库
+## 7. 来源数据库
 
 也打开这些`mode=ro`。
 
-### 7.1 触点
+### 7.1 通讯录
 
-从`cnContact:<UUID>:ABPerson`中掉落头部，其余匹配
-`ZABCDRECORD.ZUNIQUEID`逐字，包含后缀；一些匹配`ZLINKID`。
-搜索每个账户的`AddressBook-v22.abcddb`。
+从`cnContact:<UUID>:ABPerson`中去掉头部，其余部分逐字匹配`ZABCDRECORD.ZUNIQUEID`，包括后缀；一些匹配`ZLINKID`。搜索每个帐户的`AddressBook-v22.abcddb`。
 
 ```sql
 SELECT Z_PK, ZFIRSTNAME, ZLASTNAME, ZORGANIZATION FROM ZABCDRECORD WHERE ZUNIQUEID = :cn OR ZLINKID = :cn;
 SELECT ZNAME, ZLABEL FROM ZABCDRELATEDNAME WHERE ZOWNER = :pk;  -- relations the owner typed
 ```
 
-​​`ZABCDRELATEDNAME`是所有者声明的内容（“母亲”、“伴侣”）；把它
-在记分卡旁边。电话、邮件和邮寄地址位于
-`ZABCDPHONENUMBER`、`ZABCDEMAILADDRESS`和`ZABCDPOSTALADDRESS`，由`ZOWNER`制作。
+`ZABCDRELATEDNAME`是所有者声明的内容（“母亲”、“伴侣”）；将其放在记分卡旁边。电话、邮件和邮寄地址位于`ZABCDPHONENUMBER`、`ZABCDEMAILADDRESS`和`ZABCDPOSTALADDRESS`中，作者为`ZOWNER`。
 
 ### 7.2 照片
 
-`nm_visualIdentifier`(`<ZPERSONUUID>/L0/<nnn>`) 第一个之前的部分
-`/`是`ZPERSON.ZPERSONUUID`，明文形式。
+`nm_visualIdentifier`(`<ZPERSONUUID>/L0/<nnn>`) 在第一个`/`之前的部分是明文的`ZPERSON.ZPERSONUUID`。
 
 ```sql
 SELECT Z_PK, ZFULLNAME, ZDISPLAYNAME FROM ZPERSON WHERE ZPERSONUUID = :uuid;
@@ -576,12 +468,9 @@ WHERE f.ZPERSONFORFACE = :person_pk AND a.ZTRASHEDSTATE = 0
 ORDER BY a.ZDATECREATED DESC;
 ```
 
-通过计算`ZDETECTEDFACE`行来调整簇大小；`ZFACECOUNT`是陈旧的缓存。
-场景标签通过`ZMEDIAANALYSISASSETATTRIBUTES`连接，而不是`ZASSET`。的
-软生物识别面部代码没有标签表：仅报告覆盖范围。一个纬度
-或`-180.0`的经度表示没有位置。
+通过计算`ZDETECTEDFACE`行来调整簇大小；`ZFACECOUNT`是陈旧的缓存。场景标签通过`ZMEDIAANALYSISASSETATTRIBUTES`连接，而不是`ZASSET`。软生物识别面部代码没有标签表：仅报告覆盖范围。纬度或经度`-180.0`表示没有位置。
 
-### 7.3日历
+### 7.3 日历
 
 SQLite 没有 SHA-256，因此在 Python 中构建`ekEvent:`查找（保留填充）：
 
@@ -595,14 +484,11 @@ by_token = {"ekEvent:" + base64.b64encode(hashlib.sha256(p.encode()).digest()).d
             for rid, p in rows}
 ```
 
-`CalendarItem`有`summary`、`description`、`start_date`、`end_date`和
-`location_id`;`Participant`有`email`、`role`和`status`。`sgEvent:`代币
-没有已知的局部原像。
+`CalendarItem`有`summary`、`description`、`start_date`、`end_date`和`location_id`；`Participant`有`email`、`role`和`status`。`sgEvent:`代币没有已知的本地原像。
 
-### 7.4 消息
+### 7.4 信息
 
-没有图形行指向消息。通过**句柄**加入，达到整体
-螺纹。
+没有图表行指向消息。通过 **handle** 连接，到达整个线程。
 
 ```sql
 -- chat.db
@@ -614,93 +500,60 @@ FROM message m WHERE m.handle_id = :handle_rowid
 ORDER BY m.date DESC LIMIT 50;
 ```
 
-On current macOS the body is often only in `attributedBody`, as a UTF-8 run
-after the `NSString` marker. `chat.db` holds only Messages; other messengers
-仅作为元数据出现在交互日志中。这是最敏感的
-加入此处：仅在所有者要求时才阅读消息文本。
+在当前的 macOS 上，正文通常仅采用`attributedBody`格式，作为`NSString`标记后运行的 UTF-8。`chat.db`只保存消息；其他信使仅作为元数据出现在交互日志中。这是这里最敏感的加入：仅在所有者要求时才读取消息文本。
 
 ---
 
-## 8. 陷阱
+## 8. 常见查询误区
 
-每个都给出错误答案，但没有错误。
+每个人都给出了错误的答案，没有错误。
 
-1. Plain`ATTACH`是可读写的，`immutable=1`隐藏了最新的事实（§1）。
-2. 在`:`上拆分以查找名称空间（第 4.4 节）。
-3. 计算行数而不是语句（§4.3）。
-4. `GROUP BY sources`（位掩码），并用逗号分割`sourceDuplicates`
-   (§4.5).
-5. 将日期对象转换为数字：它是 JSON，每个事件都落在
-   2001-01-01.
-6. 将`timestamp`读取为事件时间（§4.6），或将`0.0`读取为日期（这意味着
-   “从不”；过滤器`> 0`）。
+1. 普通`ATTACH`是可读写的，而`immutable=1`隐藏了最新的事实（§1）。
+2. 在`:`上拆分以查找命名空间（第 4.4 节）。
+3. 计算行而不是语句（第 4.3 节）。
+4. `GROUP BY sources`（位掩码），并用逗号分隔`sourceDuplicates`（第 4.5 节）。
+5. 将日期对象转换为数字：它是 JSON，每个事件都发生在 2001-01-01。
+6. 将`timestamp`读取为事件时间（第 4.6 节），或将`0.0`读取为日期（表示“从不”；过滤`> 0`）。
 7. 通过 JavaScript 或浮点数的实体 ID（第 4.4 节）。
 8. 在没有`CAST(mdid AS INTEGER)`的情况下加入`mdid`(TEXT) 。
-9. 从联系人 id 中剥离`:ABPerson`（第 7.1 节）或从令牌中剥离`=`填充。
-10. 将`direction`或`handlingStatus`信任给 Apple 的公共枚举，或者
-    `contentHash`作为消息 ID（第 6.8 节）。
-11. ​​ 事件层`tel:`作为人员号码；加入 EventKit 和
-    建议活动 (§5)。
-12. `ZFACECOUNT`和场景标签加入到`ZASSET`(§7.2)。
+9. 从联系人 ID 中剥离`:ABPerson`（第 7.1 节）或从令牌中剥离`=`填充。
+10. 将`direction`或`handlingStatus`信任给 Apple 的公共枚举，或将`contentHash`作为消息 ID（第 6.8 节）。
+11. 事件层`tel:`作为人员号码；加入 EventKit 和建议活动 (§5)。
+12. `ZFACECOUNT`，以及加入到`ZASSET`的场景标签（§7.2）。
 13. 联系人排名中的所有者。
 14. 读取`-fullRebuild`暂存副本。
-15. 选择任何`PS33`：某些实体有两个；按置信度排序，然后
-    长度。
-16. 固定列列表：从中读取分数列
-    `pragma table_info(entity_tagging)`。发布改变了它们。
+15. 选择任意`PS33`：有些实体有两个；按置信度排序，然后按长度排序。
+16. 固定列列表：从`pragma table_info(entity_tagging)`读取分数列。发布改变了它们。
 17. 相隔一秒读取的两个实时存储不是一个快照。
 
 ---
 
-## 9. 围绕图的系统
+## 9. 图谱的相关组件
 
-说出什么是成立的，在哪里停止。
+说出已建立的内容以及停止的地方。
 
-- **Builder**：`knowledgeconstructiond`和`intelligenceplatformd`（两者都有
-  手册页），大约每天一次，在主电源上，在每个源阶段。
-- **目的**：主要是实体解析和相关性，决定是哪个人，
-  放置或应用一个话语方式。 Apple 在 *Growing and 中描述了该设计
-  服务大型开放领域知识图*（SIGMOD 2023，arXiv 2305.09464）。
-- **读者**：带有私有`com.apple.private.intelligenceplatform.*`的程序
-  权利，每个权利都列出了它可以读取的视图
-  （`codesign -d --entitlements - <path>`）。 Siri 推理 (`siriinferenced`)
-  拥有最广泛的列表； Apple Intelligence 运行时
-  （`generativeexperiencesd`）可以读取图层。没有第三方程序
-在其中找到了
-  ，但未检查`/Applications`中的应用程序。
-  `viewConfigRecord` in `views.db` lists the views.
-- **离开 Mac**：没有发现图形内容同步或的证据
-  上传的内容是公开的负面内容，而不是干净的内容。`globalKnowledge.db`的
-  `live_graph`缓存在设备外应答的查找。备份是否包括
-  图尚未解决。
-- **加密**：除了 TCC 和卷加密 (FileVault) 之外没有发现任何加密。
-- **删除**：删除联系人、事件或照片会删除派生事实
-  稍后运行；记分卡可能会滞后（§6.6）。没有面向用户的控件。
+- **Builder**：`knowledgeconstructiond`和`intelligenceplatformd`（两者都有手册页），大约每天一次，在每个源阶段使用主电源。
+- **目的**：主要是实体解析和相关性，决定话语意味着哪个人、地点或应用程序。 Apple 在 *Growing and Serving Large Open-domain Knowledge Graphs*（SIGMOD 2023，arXiv 2305.09464）中描述了该设计。
+- **读者**：具有私有`com.apple.private.intelligenceplatform.*`权利的程序，每个程序都列出了它可以读取的视图（`codesign -d --entitlements - <path>`）。 Siri 推理（`siriinferenced`）拥有最广泛的列表； Apple Intelligence运行时（`generativeexperiencesd`）可以读取图形层。未发现第三方程序，但未检查`/Applications`中的应用程序。`views.db`中的`viewConfigRecord`列出了视图。
+- **离开 Mac**：没有发现图表内容同步或上传的证据，这是一个公开的负面影响，而不是干净的负面影响。`globalKnowledge.db`的`live_graph`缓存在设备外应答的查找。备份是否包含图表尚未确定。
+- **加密**：除了 TCC 和卷加密 (FileVault) 之外，没有发现任何加密。
+- **删除**：删除联系人、事件或照片会删除以后运行时派生的事实；记分卡可能会滞后（§6.6）。没有面向用户的控件。
 
 ---
 
-## 10.不在这里，不明白
+## 10. 数据范围和已知限制
 
-- 消息和邮件正文不在图中；消息文本仅在
-  `chat.db`。在邮件中找到的事件确实会输入，作为`sgEvent`实体。没有
-  历史超出了短暂的提款窗口。
-- 未解码：`behaviors.db`和`internal/views.db`中的直方图 BLOB，
-  `communicationMechanism`代码，`*ContextEvents`标识符表示什么，
-  `sources`位超出§4.5，以及标记器的内部阈值。这么说；
-  就别猜了。
+- 消息和邮件正文不在图中；消息文本仅在`chat.db`中。在邮件中找到的事件确实会输入，作为`sgEvent`实体。除了短暂的提款窗口之外，没有任何历史记录。
+- 未解码：`behaviors.db`和`internal/views.db`中的直方图 BLOB、`communicationMechanism`代码、`*ContextEvents`标识符表示的内容、超出 §4.5 的`sources`位以及标记器的内部阈值。这么说；别猜。
 
 ---
 
-## 11. 回答得好
+## 11. 如何呈现查询结果
 
-- 说出答案来自哪一层：联系人卡片（已复制，位 0）、
-  记分卡（推断）或交互日志。
-- 给出比例：分母、分数的其余部分以及是否
-  名单已封顶。
+- 说出答案来自哪一层：联系人卡（复制，位 0）、记分卡（推断）或交互日志。
+- 给出比例：分母、分数表的其余部分以及列表是否有上限。
 - 说“数据库说”，而不是“苹果认为”。
-- 报告缺勤结果：“没有人脸簇绑定到 X”。
-- 根据未解析的实体所拥有的内容来命名它们：句柄、地址、“未命名的实体”
-  人参加您的 4 场活动”。
-- 保持语气简单：数字优先于形容词。
-- 如果 iKnow 正在运行，请指向匹配的页面。`api/`模块是
-  参考实现；他们的文档字符串列出了他们关闭的陷阱。
+- 报告缺勤结果：“没有人脸簇与 X 绑定”。
+- 根据未解决的实体所拥有的内容来命名它们：通信标识符、地址、“您的 4 个事件中的未透露姓名的人”。
+- 保持语气简单：用数字代替形容词。
+- 如果 iKnow 正在运行，请指向匹配的页面。`api/`模块是参考实现；他们的文档字符串列出了他们关闭的陷阱。

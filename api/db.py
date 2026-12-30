@@ -267,12 +267,41 @@ def _store_of(conn):
     return "?"
 
 
+_DIAGNOSTICS = {
+    "no such table: ": "找不到表：",
+    "no such column: ": "找不到列：",
+    "ambiguous column name: ": "列名不明确：",
+    "no such function: ": "找不到 SQLite 函数：",
+    "unable to open database file": "无法打开数据库文件",
+    "database is locked": "数据库已被锁定",
+    "database disk image is malformed": "数据库文件已损坏",
+    "file is not a database": "该文件不是 SQLite 数据库",
+    "list index out of range": "列表索引超出范围",
+    "permission denied": "访问权限不足",
+    "operation not permitted": "系统禁止此操作",
+    "no such file or directory": "找不到文件或目录",
+}
+
+
+def diagnostic(detail):
+    """Localize a known diagnostic, preserving its original identifiers."""
+    if not detail:
+        return "未提供错误详情"
+    folded = detail.lower()
+    for original, translated in _DIAGNOSTICS.items():
+        if original.endswith(" ") and folded.startswith(original):
+            return translated + detail[len(original):]
+        if folded == original:
+            return translated
+    return f"系统返回的原始诊断：{detail}"
+
+
 def _failed(relpath, exc):
     """A statement this store's schema could not run: say so, then degrade."""
     if getattr(_local, "probing", 0):
         raise exc
-    detail = str(exc)
-    _warn(f"{relpath}\0{detail}", f"{relpath}: {detail} — reading it as empty")
+    detail = diagnostic(str(exc))
+    _warn(f"{relpath}\0{detail}", f"{relpath}: {detail} — 该查询按空结果显示")
     note(relpath, "query", detail)
 
 
@@ -326,11 +355,11 @@ def connect(relpath):
             # ignores the WAL and always succeeds. It is not offered: on a live
             # store the WAL is where the most recent facts are, so that would
             # quietly under-report rather than fail.
-            why = why_not(path) or ("open", f"could not be opened — {exc}")
-            _warn(path, f"cannot read {path}\n    {type(exc).__name__}: {exc} — {why[1]}")
+            why = why_not(path) or ("open", f"无法打开数据库：{diagnostic(str(exc))}")
+            _warn(path, f"无法读取 {path}\n    {type(exc).__name__}: {exc} — {why[1]}")
     else:
         # os.path.exists says False for a path it may not stat, too.
-        why = why_not(path) or ("absent", "not found on this Mac")
+        why = why_not(path) or ("absent", "本机找不到该数据库")
 
     cache[relpath] = conn
     if conn is None:
@@ -345,13 +374,13 @@ def why_not(path):
     try:
         os.close(os.open(path, os.O_RDONLY))
     except FileNotFoundError:
-        return ("absent", "not found on this Mac")
+        return ("absent", "本机找不到该数据库")
     except PermissionError:
-        return ("denied", "macOS refused the read — grant Full Disk Access")
+        return ("denied", "macOS 拒绝访问，请授予完全磁盘访问权限")
     except OSError as exc:
         if exc.errno in (errno.EMFILE, errno.ENFILE):
-            return ("open", "could not be opened — the server has run out of open files")
-        return ("open", f"could not be opened — {exc.strerror}")
+            return ("open", "无法打开数据库：服务进程已达到打开文件数上限")
+        return ("open", f"无法打开数据库：{diagnostic(exc.strerror)}")
     return None
 
 

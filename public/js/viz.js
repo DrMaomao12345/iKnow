@@ -20,6 +20,8 @@
  * store and routinely contain characters that would break an innerHTML string.
  */
 
+import { chartLabel } from './chart-labels.js';
+
 export const SERIES = n => `var(--series-${(n % 8) + 1})`;
 export const SERIES_MAX = 8;
 
@@ -57,14 +59,13 @@ export const h = (tag, attrs = {}, kids = []) => {
 export const compact = n => {
   if (n === null || n === undefined || Number.isNaN(n)) return '—';
   const a = Math.abs(n);
-  if (a >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
-  if (a >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (a >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
-  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (a >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, '') + '亿';
+  if (a >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, '') + '万';
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
 };
 
 export const full = n =>
-  n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  n === null || n === undefined ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 4 });
 
 export const pct = (n, d) => (!d ? '0%' : Math.round((n / d) * 100) + '%');
 
@@ -97,7 +98,7 @@ const tipEl = () => {
 export function showTip(ev, title, rows) {
   const t = tipEl();
   t.textContent = '';
-  if (title) t.appendChild(h('div', { class: 'viz-tip-title', text: title }));
+  if (title) t.appendChild(h('div', { class: 'viz-tip-title', text: chartLabel(title) }));
   for (const r of rows) {
     const row = h('div', { class: 'viz-tip-row' });
     if (r.color) {
@@ -106,7 +107,7 @@ export function showTip(ev, title, rows) {
       row.appendChild(key);
     }
     row.appendChild(h('span', { class: 'viz-tip-val', text: r.value }));
-    row.appendChild(h('span', { class: 'viz-tip-lab', text: r.label }));
+    row.appendChild(h('span', { class: 'viz-tip-lab', text: chartLabel(r.label) }));
     t.appendChild(row);
   }
   t.classList.add('on');
@@ -135,7 +136,7 @@ export function legend(items, mark = 'rect') {
   for (const it of items) {
     const key = h('span', { class: `viz-key viz-key-${mark}` });
     key.style.background = it.color;
-    box.appendChild(h('span', { class: 'viz-legend-item' }, [key, h('span', { text: it.label })]));
+    box.appendChild(h('span', { class: 'viz-legend-item' }, [key, h('span', { text: chartLabel(it.label) })]));
   }
   return box;
 }
@@ -147,8 +148,8 @@ export function keyList(rows) {
   const box = h('div', { class: 'key-list' });
   for (const [term, def] of rows) {
     box.appendChild(h('div', { class: 'key-row' }, [
-      h('span', { class: 'key-term', text: term }),
-      h('span', { class: 'key-def', text: def }),
+      h('span', { class: 'key-term', text: chartLabel(term) }),
+      h('span', { class: 'key-def', text: chartLabel(def) }),
     ]));
   }
   return box;
@@ -159,7 +160,7 @@ export function tableView(columns, rows) {
   const wrap = h('div', { class: 'viz-table-wrap' });
   const table = h('table', { class: 'viz-table' });
   const thead = h('thead');
-  thead.appendChild(h('tr', {}, columns.map(c => h('th', { text: c }))));
+  thead.appendChild(h('tr', {}, columns.map(c => h('th', { text: chartLabel(c) }))));
   table.appendChild(thead);
   const tbody = h('tbody');
   for (const r of rows) {
@@ -177,11 +178,11 @@ export function figure({ title, note, chart, table, wide, legend: leg }) {
   if (title) head.appendChild(h('h3', { text: title }));
   if (table) {
     const btn = h('button', {
-      class: 'ghost', type: 'button', text: "工作台", 'aria-expanded': 'false',
+      class: 'ghost', type: 'button', text: "查看表格", 'aria-expanded': 'false',
       onclick: () => {
         const open = table.classList.toggle('on');
         btn.setAttribute('aria-expanded', String(open));
-        btn.textContent = open ? 'chart' : 'table';
+        btn.textContent = open ? '查看图表' : '查看表格';
       },
     });
     head.appendChild(btn);
@@ -205,9 +206,9 @@ export function statTile({ label, value, sub, trend, tone, onclick }) {
     tile.addEventListener('click', onclick);
     tile.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onclick(e); } });
   }
-  tile.appendChild(h('div', { class: 'stat-label', text: label }));
+  tile.appendChild(h('div', { class: 'stat-label', text: chartLabel(label) }));
   tile.appendChild(h('div', { class: 'stat-value', text: typeof value === 'number' ? compact(value) : String(value) }));
-  if (sub) tile.appendChild(h('div', { class: 'stat-sub', text: sub }));
+  if (sub) tile.appendChild(h('div', { class: 'stat-sub', text: chartLabel(sub) }));
   if (trend && trend.length > 1) tile.appendChild(sparkline(trend));
   return tile;
 }
@@ -216,7 +217,7 @@ export function statTile({ label, value, sub, trend, tone, onclick }) {
 export function hero({ value, label, detail }) {
   const box = h('div', { class: 'hero' });
   box.appendChild(h('div', { class: 'hero-value', text: typeof value === 'number' ? compact(value) : String(value) }));
-  box.appendChild(h('div', { class: 'hero-label', text: label }));
+  box.appendChild(h('div', { class: 'hero-label', text: chartLabel(label) }));
   if (detail) box.appendChild(h('div', { class: 'hero-detail', text: detail }));
   return box;
 }
@@ -239,7 +240,7 @@ export function sparkline(values, { w = 120, hgt = 28, color } = {}) {
 export function meter({ value, max, label, tone = 'seq' }) {
   const frac = max ? Math.max(0, Math.min(1, value / max)) : 0;
   const box = h('div', { class: 'meter' });
-  if (label) box.appendChild(h('div', { class: 'meter-label', text: label }));
+  if (label) box.appendChild(h('div', { class: 'meter-label', text: chartLabel(label) }));
   const track = h('div', { class: "米表-轨道米表-" + tone });
   const fill = h('div', { class: 'meter-fill' });
   fill.style.width = (frac * 100).toFixed(1) + '%';
@@ -275,7 +276,7 @@ export function bars(data, { width = 620, rowH = 30, emphasis = null, labelW = 1
     const g = el('g', { class: 'bar-row' + (d.onclick ? ' clickable' : ''), tabindex: '0' });
 
     const lab = el('text', { x: labelW - 10, y: y + barH / 2 + 4, 'text-anchor': 'end', class: 'ax-label' });
-    lab.textContent = d.label;
+    lab.textContent = chartLabel(d.label);
     g.appendChild(lab);
 
     // 4px rounded data-end, square at the baseline: a path, not a rounded rect.
@@ -291,8 +292,8 @@ export function bars(data, { width = 620, rowH = 30, emphasis = null, labelW = 1
 
     // hit target spans the whole row, always wider than the mark
     const hit = el('rect', { x: 0, y: y - gap, width, height: barH + gap * 2, fill: 'transparent' });
-    const rows = [{ label: d.meta || 'count', value: full(d.value), color: colour }];
-    hit.addEventListener('pointerenter', ev => showTip(ev, d.label, rows));
+    const rows = [{ label: d.meta || '数量', value: full(d.value), color: colour }];
+    hit.addEventListener('pointerenter', ev => showTip(ev, chartLabel(d.label), rows));
     hit.addEventListener('pointermove', moveTip);
     hit.addEventListener('pointerleave', hideTip);
     if (d.onclick) {
@@ -301,7 +302,7 @@ export function bars(data, { width = 620, rowH = 30, emphasis = null, labelW = 1
     }
     g.addEventListener('focus', () => {
       const b = hit.getBoundingClientRect();
-      showTip({ clientX: b.right, clientY: b.top }, d.label, rows);
+      showTip({ clientX: b.right, clientY: b.top }, chartLabel(d.label), rows);
     });
     g.addEventListener('blur', hideTip);
     g.appendChild(hit);
@@ -343,17 +344,17 @@ export function columns(data, { width = 620, height = 190, color = 'var(--series
     }));
     if (i % labelEvery === 0) {
       const lx = el('text', { x: x + barW / 2, y: height - 8, 'text-anchor': 'middle', class: 'ax-tick' });
-      lx.textContent = d.label;
+      lx.textContent = chartLabel(d.label);
       g.appendChild(lx);
     }
     const hit = el('rect', { x: pad.l + i * band, y: pad.t, width: band, height: plotH, fill: 'transparent' });
-    const rows = [{ label: d.sub || 'count', value: full(d.value), color }];
-    hit.addEventListener('pointerenter', ev => showTip(ev, d.label, rows));
+    const rows = [{ label: d.sub || '数量', value: full(d.value), color }];
+    hit.addEventListener('pointerenter', ev => showTip(ev, chartLabel(d.label), rows));
     hit.addEventListener('pointermove', moveTip);
     hit.addEventListener('pointerleave', hideTip);
     g.addEventListener('focus', () => {
       const b = hit.getBoundingClientRect();
-      showTip({ clientX: b.left + b.width / 2, clientY: b.top }, d.label, rows);
+      showTip({ clientX: b.left + b.width / 2, clientY: b.top }, chartLabel(d.label), rows);
     });
     g.addEventListener('blur', hideTip);
     g.appendChild(hit);
@@ -378,7 +379,7 @@ export function stackedBar(segments, { width = 620, height = 34 } = {}) {
     g.appendChild(el('rect', { x, y: 0, width: w, height, rx: i === 0 || i === segments.length - 1 ? 4 : 0, fill: colour }));
     const rows = [{ label: s.label, value: `${full(s.value)} · ${pct(s.value, total)}`, color: colour }];
     const hit = el('rect', { x, y: 0, width: w, height, fill: 'transparent' });
-    hit.addEventListener('pointerenter', ev => showTip(ev, s.label, rows));
+    hit.addEventListener('pointerenter', ev => showTip(ev, chartLabel(s.label), rows));
     hit.addEventListener('pointermove', moveTip);
     hit.addEventListener('pointerleave', hideTip);
     g.appendChild(hit);
@@ -502,14 +503,14 @@ export function heatmap(cells, rows, cols, { width = 620, cellH = 22, labelW = 1
     const info = colInfo ? colInfo(c) : null;
     const cls = 'ax-tick' + (info ? ' ax-head' : '');
     const tx = el('text', { x: labelW + j * cw + cw / 2, y: 14, 'text-anchor': 'middle', class: cls });
-    tx.textContent = c;
+    tx.textContent = chartLabel(c);
 
     if (!info) { svg.appendChild(tx); return; }
 
     const g = el('g', { class: 'bar-row ax-head-g', tabindex: '0' });
     // A native <title> so screen readers and a no-JS render still expand it.
     const t = el('title');
-    t.textContent = info.title + (info.rows && info.rows.length ? ' — ' + info.rows[0].value : '');
+    t.textContent = chartLabel(info.title) + (info.rows && info.rows.length ? ' — ' + info.rows[0].value : '');
     g.appendChild(t);
     g.appendChild(tx);
 
@@ -532,7 +533,7 @@ export function heatmap(cells, rows, cols, { width = 620, cellH = 22, labelW = 1
   rows.forEach((r, i) => {
     const y = 24 + i * cellH;
     const lab = el('text', { x: labelW - 10, y: y + cellH / 2 + 4, 'text-anchor': 'end', class: 'ax-label' });
-    lab.textContent = r;
+    lab.textContent = chartLabel(r);
     svg.appendChild(lab);
     cols.forEach((c, j) => {
       const v = index.get(key(r, c)) || 0;
@@ -544,7 +545,7 @@ export function heatmap(cells, rows, cols, { width = 620, cellH = 22, labelW = 1
         fill: step ? `var(${step})` : 'var(--surface-2)',
       }));
       const hit = el('rect', { x, y, width: cw, height: cellH, fill: 'transparent' });
-      hit.addEventListener('pointerenter', ev => showTip(ev, `${r} · ${c}`, [{ label: unit || 'value', value: full(v) }]));
+      hit.addEventListener('pointerenter', ev => showTip(ev, `${chartLabel(r)} · ${chartLabel(c)}`, [{ label: unit || '数值', value: full(v) }]));
       hit.addEventListener('pointermove', moveTip);
       hit.addEventListener('pointerleave', hideTip);
       g.appendChild(hit);

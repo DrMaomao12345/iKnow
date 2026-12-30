@@ -97,7 +97,7 @@ def _attach(conn, alias, filename):
         except sqlite3.OperationalError as exc:
             # Said on the page; the statements that name the alias then read as
             # empty, and say so too.
-            db.note("graph/" + filename, *(db.why_not(path) or ("open", f"could not be attached — {exc}")))
+            db.note("graph/" + filename, *(db.why_not(path) or ("open", f"无法附加数据库：{db.diagnostic(str(exc))}")))
 
 
 def _rows(conn, sql, params=()):
@@ -1007,7 +1007,7 @@ def detail(params):
     try:
         eid = int(raw)
     except ValueError:
-        return {"error": "unknown node"}
+        return {"error": "找不到该节点"}
 
     conn = db.connect(GRAPH)
     if conn is None:
@@ -1084,7 +1084,7 @@ def _channel_detail(nid):
     try:
         rid = int(nid.split(":", 1)[1])
     except (IndexError, ValueError):
-        return {"error": "unknown node"}
+        return {"error": "找不到该节点"}
     conn = db.connect(REMEMBERS)
     if conn is None:
         return {"available": False}

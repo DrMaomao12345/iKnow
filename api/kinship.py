@@ -89,7 +89,7 @@ def _attach(conn, alias, relpath):
     except sqlite3.OperationalError as exc:
         # Said on the page; the statements that name the alias then read as
         # empty, and say so too.
-        db.note(relpath, *(db.why_not(path) or ("open", f"could not be attached — {exc}")))
+        db.note(relpath, *(db.why_not(path) or ("open", f"无法附加数据库：{db.diagnostic(str(exc))}")))
 
 
 def _score_columns():

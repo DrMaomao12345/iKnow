@@ -26,11 +26,11 @@ import { h, figure, statTile, bars, heatmap, hero, meter, tableView,
 
 export const meta = {
   id: 'kinship',
-  nav: "亲属记分卡",
+  nav: "亲属关系评分",
   group: "系统推断",
-  kicker: "推断关系",
-  title: "您的 Mac 对它认识的人进行评分，了解每个人成为家人的可能性，并将分数写下来",
-  blurb: 'One table on this machine holds a score per relationship column for each person the device chose to score. By the model\'s shipped feature list, its inputs include things you declared (a relation or a shared address on a Contacts card, a favourite, an emergency contact, Family Sharing) and how often you message, call and appear in photos with each person. Nobody typed the scores themselves.',
+  kicker: "关系推断",
+  title: "Mac 如何推断你的亲属关系？",
+  blurb: "模型会综合通讯录中的关系和地址、收藏、紧急联系人、家人共享，以及你与对方通信、通话和同框的频率，为不同的关系分别打分。",
 };
 
 /* ---------- presentation helpers (no values, only formatting) ---------- */
@@ -99,7 +99,7 @@ export async function render(root) {
     statTile({
       label: `等于或高于 iKnow 对${d.head}的 0.5 削减 `,
       value: headCut.ge_half,
-      sub: `${pct(headCut.ge_half, d.ranked)} of ${d.ranked} ranked people`,
+      sub: ` ${pct(headCut.ge_half, d.ranked)}${d.ranked}排名人`,
     }),
     statTile({
       label: "立柱",
@@ -170,7 +170,7 @@ export async function render(root) {
             : '')
         + `; the rest are scored anonymously and still ranked.${daggerNote(d.matrix)}`,
     chart: heatmap(cells, shown.map(rowLabel), cols.map(c => short.get(c)),
-      { width: 1100, cellH: 20, labelW: 170, unit: 'score', colInfo }),
+      { width: 1100, cellH: 20, labelW: 170, unit: "分数", colInfo }),
     table: tableView(['person', ...cols],
       d.matrix.map(r => [rowLabel(r), ...r.scores.map(score)])),
   })]));
@@ -191,12 +191,12 @@ export async function render(root) {
   const reaching = specific.filter(c => c.ge_half > 0).length;
   const specificLine = !specific.length ? ''
     : reaching === 0
-      ? `None of the ${specific.length} columns that name a specific relationship reaches 0.5 here.`
+      ? `此处，命名特定关系的${specific.length}列均未达到 0.5。`
       : `${reaching} of the ${specific.length} columns that name a specific relationship reach 0.5 here.`;
   root.appendChild(grid([
     figure({
       title: `在${d.head}上达到或高于 iKnow 0.5 折扣的人 `,
-      note: `被得分的人所属的频段。 0.5 的切割是 iKnow 的；商店不适用任何折扣 `
+      note: `被得分的人所属的频段。 0.5 的切割是 iKnow 的；数据库不适用任何折扣 `
           + `自己的。位于其或上方的条带突出显示，其余部分呈灰色。排名将你排除在外。`,
       chart: bars(d.bands.map(b => ({
         label: b.band,
@@ -229,9 +229,9 @@ export async function render(root) {
         + `许多关系列对该人的评分都高于零。${multi}的 `
         + ` ${d.claim_people.length}不止一个。 `
         + (d.rollup_labels.length
-            ? `${d.rollup_labels.join(', ')} equal${d.rollup_labels.length === 1 ? 's' : ''} the sum `
+            ? ` ${d.rollup_labels.join(', ')}等于${d.rollup_labels.length === 1 ? 's' : ''}之和 `
               + `。这是在这台 Mac 上测量的算术，而不是 `
-              + `关于商店如何计算它们的声明：很少有人得分，很少有人得分 `
+              + `关于数据库如何计算它们的声明：很少有人得分，很少有人得分 `
               + `分值不同，巧合即可相加。 `
               + ` ${d.rollup_labels.length === 1 ? "是" : "他们是"}在表中标记为 `
               + `从未掉落。 `
@@ -243,7 +243,7 @@ export async function render(root) {
       meta: "此人的关系列大于零",
     })), { labelW: 210, rowH: 30, unit: " 标签", valueFmt: v => String(v) }),
     table: tableView(['relationship', 'person', 'score', "其他列的精确总和",
-                      "相同的列", "可触及手柄", "照片人脸集群"],
+                      "相同的列", "可触及通信标识符", "照片人脸簇"],
       d.claims.map(c => [c.label, dagger(c.name, c.name_withdrawn) || 'unnamed', score(c.score), yes(c.rollup),
                          c.twins.join(', ') || '—', yesFrom(c.reachable, c, 'reachable'),
                          yesFrom(c.face, c, 'face')])),
@@ -272,8 +272,8 @@ export async function render(root) {
       + `${cv.checks.map(c => c.label).join('; ')}. The group the store holds as an entity has `
       + ` ${cv.group_size}成员，Family-Sharing 圈子为${cv.circle_tokens}共享 `
       + `token${cv.circle_tokens === 1 ? '' : 's'}, `
-      + `和联系人排名是从${cv.volume_people}的人中抽取的，其手柄解析 `
-      + `into the communication log. ${allPassLine(cv)}${daggerNote(cv.rows)}`,
+      + `和联系人排名是从${cv.volume_people}的人中抽取的，其通信标识符解析 `
+      + `进入通讯日志。${allPassLine(cv)}${daggerNote(cv.rows)} `,
     chart: bars(cv.rows.map(r => ({
       label: person(r),
       value: r.n,
@@ -385,12 +385,12 @@ export async function render(root) {
       figure({
         title: "标记者实际查看了哪些观察事实",
         note: `特征存储为每个标记者提出的问题保留一行，并且 `
-            + `answer is a binary property-list blob, decoded here at request time. A row means the `
+            + `答案是一个二进制属性列表 blob，在请求时在此处解码。一行表示 `
             + `问题被问到了——仅此而已。 `
             + ` ${d.coverage.evaluated}的${d.coverage.scored}得分人经历了这个 `
             + `全部通过，整个问题集的长度为${d.evidence.length}项： `
             + `${d.evidence.map(e => e.fact).join(', ')}. The shipped model takes other inputs too, so `
-            + `this list is not the whole basis for a score.`,
+            + `这个列表并不是分数的全部基础。`,
         chart: bars(d.evidence.map(e => ({
           label: e.fact, value: e.evaluated, meta: "人",
         })), { labelW: 190, rowH: 28, unit: " 人" }),
@@ -410,7 +410,7 @@ export async function render(root) {
                 ? `计算行而不是答案将计算${fixedRatio(evRows / evTrue)}倍的事实。 `
                 : `没有一个答案是正确的。 `)
             + `答案是类别而不是是/否的事实带有 `
-            + `opaque knowledge-base identifier; they count as answered here and their values are `
+            + `不透明知识库标识符；他们在这里算作答案，他们的价值观是 `
             + `in the table above.`,
         chart: bars(d.evidence.filter(e => e.true > 0).sort((a, b) => b.true - a.true).map(e => ({
           label: e.fact, value: e.true, meta: "人事实如此",
@@ -436,13 +436,13 @@ export async function render(root) {
     title: "建模实际有多深",
     note: `同一台机器上的三个人口。每个人都会得到一个分数。子集得到 `
         + `离散事实传递。一小群人获得完整的行为概况—— `
-        + `${prof.features} features per person. `
+        + ` ${prof.features}每人的功能。 `
         + ` ${d.coverage.expired_only}指向不再存在的实体 `
         + `实时图：分数还在，实体不在。`,
     chart: bars([
       { label: "带有关系分数", value: d.coverage.scored, meta: "人" },
       { label: "解析为实时图形实体", value: d.coverage.in_graph, meta: "人" },
-      { label: "解析为实时图表中的名称", value: d.coverage.named, meta: "人" },
+      { label: "解析为当前图谱中的名称", value: d.coverage.named, meta: "人" },
       ...(d.coverage.named_withdrawn
         ? [{ label: "仅在撤回档案中命名", value: d.coverage.named_withdrawn, meta: "人" }]
         : []),
@@ -453,7 +453,7 @@ export async function render(root) {
       ["带有关系分数", d.coverage.scored, pct(d.coverage.scored, d.coverage.scored)],
       ["解析为实时图形实体", d.coverage.in_graph, pct(d.coverage.in_graph, d.coverage.scored)],
       ["仅存在于撤回的事实中", d.coverage.expired_only, pct(d.coverage.expired_only, d.coverage.scored)],
-      ["解析为实时图表中的名称", d.coverage.named, pct(d.coverage.named, d.coverage.scored)],
+      ["解析为当前图谱中的名称", d.coverage.named, pct(d.coverage.named, d.coverage.scored)],
       ...(d.coverage.named_withdrawn
         ? [["仅在撤回档案中命名", d.coverage.named_withdrawn,
             pct(d.coverage.named_withdrawn, d.coverage.scored)]]

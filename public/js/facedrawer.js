@@ -125,7 +125,7 @@ function photoTile(ph) {
     });
     tile.appendChild(img);
   } else {
-    tile.appendChild(h('div', { class: 'face-tile-missing', text: "在这台 Mac 上没有渲染预览" }));
+    tile.appendChild(h('div', { class: 'face-tile-missing', text: "在这台 Mac 上没有可用的预览图" }));
   }
   tile.appendChild(h('div', {
     class: 'face-tile-cap',
@@ -136,7 +136,7 @@ function photoTile(ph) {
 
 export async function openCluster(id) {
   const body = drawerShell();
-  body.appendChild(h('div', { class: 'loading', text: "正在阅读照片库……" }));
+  body.appendChild(h('div', { class: 'loading', text: "正在读取照片库……" }));
   let d;
   try {
     d = await api('faces/person', { id });
@@ -148,7 +148,7 @@ export async function openCluster(id) {
   body.textContent = '';
   if (!d.found) {
     body.appendChild(h('div', { class: 'error', text: d.reason || "这里什么都没有" }));
-    if (d.fix) body.appendChild(note(`To make it work: ${d.fix}.`));
+    if (d.fix) body.appendChild(note(`解决方法：${d.fix}。`));
     return;
   }
 
@@ -161,14 +161,14 @@ export async function openCluster(id) {
   head.appendChild(faceCrop(d.key_face, 112));
   const text = h('div');
   text.style.minWidth = '0';
-  text.appendChild(h('div', { class: 'view-kicker', text: 'face cluster in the photo library' }));
+  text.appendChild(h('div', { class: 'view-kicker', text: "人脸簇" }));
   text.appendChild(h('h2', { text: name || `Cluster ${d.prefix}` }));
   text.appendChild(h('div', { class: 'mono muted', text: d.uuid || '—' }));
   head.appendChild(text);
   body.appendChild(head);
 
   const tags = h('div', { class: 'viz-legend' });
-  tags.appendChild(d.name ? pill("照片中未命名") : pill('unnamed in Photos'));
+  tags.appendChild(d.name ? pill("照片中未命名") : pill("照片中未命名"));
   if (g) {
     tags.appendChild(pill(g.name ? `绑定到名为${g.name}的图实体 ` : "绑定到未命名的图实体"));
     if (g.is_owner) tags.appendChild(pill("设备所有者"));
@@ -188,9 +188,9 @@ export async function openCluster(id) {
         + `${g.name}` + (g.namespaces && g.namespaces.length
                            ? ` 也解析为${g.namespaces.join(', ')} ` : '') + '.'
       : g
-        ? 'Photos holds no name for this face, and '
+        ? "照片没有这张脸的名字，并且 "
           + "图形实体在 iKnow 读取的名称字段中不包含任何内容。下面的照片是 "
-          + "商店对它们的了解。"
+          + "数据库对它们的了解。"
         : "Photos 没有这张脸的名字，并且该图从未引用过 "
           + "这个集群。下面的照片是图书馆保存的所有关于他们的照片。"));
 
@@ -199,11 +199,11 @@ export async function openCluster(id) {
   section.appendChild(h('h3', { text: `Photographs · ${full(d.photos_total)}` }));
   const T = d.thumbs || {};
   if (T.available === false) {
-    section.appendChild(callout('Previews cannot be shown', `${T.why}. To make it work: ${T.fix}.`, 'warning'));
+    section.appendChild(callout("预览无法显示", `${T.why}. To make it work: ${T.fix}.`, 'warning'));
   } else if (d.photos_total && d.photos_with_thumb < d.photos_total) {
     const missing = d.photos_total - d.photos_with_thumb;
     section.appendChild(note(`${full(missing)} of ${full(d.photos_total)} photograph${s(d.photos_total)} `
-      + `ha${missing === 1 ? 's' : 've'}在这台 Mac 上没有渲染预览 — 照片 → 设置 → iCloud → `
+      + `ha${missing === 1 ? 's' : 've'}在这台 Mac 上没有可用的预览图 — 照片 → 设置 → iCloud → `
       + "将原件下载到此 Mac 上进行渲染。"));
   }
   if (!d.photos.length) {

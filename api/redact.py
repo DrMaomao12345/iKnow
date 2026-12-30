@@ -476,7 +476,7 @@ def scrub(payload):
     lex = _lexicon()
     for where in dict.fromkeys(lex.unread):
         db.note("redaction", "redact",
-                f"{where} could not be read, so the names and numbers it holds are not replaced")
+                f"无法读取 {where}，因此无法替换其中的姓名和号码")
     memo = {}
 
     def text(s):

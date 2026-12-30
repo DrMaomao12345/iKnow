@@ -1,3 +1,4 @@
+import { chartLabel } from '../chart-labels.js';
 /* overview.js — the store itself: what the file holds, and how far its joins reach.
  *
  * Order of argument, deliberately:
@@ -19,16 +20,11 @@ import { h, figure, bars, stackedBar, hero, legend, tableView,
 
 export const meta = {
   id: 'overview',
-  nav: "数据库",
+  nav: "数据库概览",
   group: "工作原理",
-  kicker: "文件本身",
-  title: "一个文件保存连接：联系人记录、句柄、人脸簇、家庭圈子、 "
-       + "日历和安装的应用程序，解析为单个实体",
-  blurb: "商店有哪些型号，按实体类型划分；两个真实的行扩展到它们的每个命名空间 "
-       + "伸展范围，具有已存储的刻面和附加的信心；文件的每个命名空间 "
-       + "指向此 Mac 上的源商店进行测试；以及身份加入的程度 "
-       + "实际上达到了这个设备。所有内容均在您打开文件的那一刻开始计算 "
-       + "此页。",
+  kicker: "图谱结构",
+  title: "一张图谱如何连接不同来源？",
+  blurb: "按实体类型查看图谱内容，了解同一条记录如何指向通讯录、联系方式、照片和家人共享。",
 };
 
 /* ---------- small helpers ---------- */
@@ -67,7 +63,7 @@ function whatIsInIt(d) {
       + (tail.length ? `, and ${full(rest)} more entities across `
                      + `${plural(tail.length, "进一步型", "其他类型")}` : '')
       + ` — 以及它们之间的链接。`
-    : "该商店在此设备上没有任何内容。";
+    : "该数据库在此设备上没有任何内容。";
 
   const card = h('section', { class: 'card' }, [
     hero({
@@ -81,7 +77,7 @@ function whatIsInIt(d) {
 
   const facts = [
     [`${full(d.store.stable)} + ${full(d.store.event)}`,
-     'rows in the person layer and the calendar layer'],
+     "行"],
     [full(d.store.statements),
      "是重新组装成整个语句的方面"],
     [full(d.store.entities), "实体至少携带一个事实"],
@@ -121,7 +117,7 @@ function censusFigure(d) {
     note: `个人知识图谱中最大的群体是${top.label}： `
         + ` ${full(top.entities)}的${full(total)}实体，${pct(top.entities, total)}的一切 `
         + `它有一个事实。人家是${pct(people.entities, total)}。`,
-    chart: bars(census.map(c => ({ label: c.label, value: c.entities, meta: 'entities' })),
+    chart: bars(census.map(c => ({ label: c.label, value: c.entities, meta: "实体" })),
                 { labelW: 160, rowH: 28 }),
     table: tableView(["实体型", 'class', 'entities', 'share'],
                      census.map(c => [c.label, c.code, full(c.entities), pct(c.entities, total)])),
@@ -148,7 +144,7 @@ function namespaceBlock(group, d) {
   for (const r of group.rows) {
     const row = sty(h('div'), { marginTop: '9px' });
     const line = sty(h('div'), { display: 'flex', gap: '8px', alignItems: 'baseline' });
-    line.appendChild(sty(h('span', { text: r.facet_label || r.label }), {
+    line.appendChild(sty(h('span', { text: chartLabel(r.facet_label || r.label) }), {
       flex: 'none', minWidth: '104px', fontSize: '11.5px', color: 'var(--text-muted)',
     }));
     line.appendChild(sty(h('span', { class: 'mono', text: clip(r.value, 44), title: String(r.value) }), {
@@ -185,7 +181,7 @@ function entityCard(card, d) {
   box.appendChild(sty(h('div', { class: 'muted', text: ROLES[card.role] || card.role }), {
     fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase',
   }));
-  box.appendChild(sty(h('div', { text: card.name || "商店里没有任何名字" }), {
+  box.appendChild(sty(h('div', { text: card.name || "数据库里没有任何名字" }), {
     marginTop: '4px', fontSize: '18px', fontWeight: '620', letterSpacing: '-0.02em',
     color: card.name ? 'var(--text-primary)' : 'var(--text-muted)',
   }));
@@ -210,11 +206,11 @@ function entityCard(card, d) {
                          { fontSize: '11px', letterSpacing: '0.04em', textTransform: 'uppercase' }));
     for (const b of card.backlinks) {
       const line = sty(h('div'), { display: 'flex', gap: '8px', alignItems: 'baseline', marginTop: '5px' });
-      line.appendChild(sty(h('span', { text: b.label }), {
+      line.appendChild(sty(h('span', { text: chartLabel(b.label) }), {
         flex: 'none', minWidth: '160px', fontSize: '12px', color: 'var(--text-secondary)',
       }));
       const where = b.layer === 'event_graph'
-        ? ['calendar event', 'calendar events'] : ['entity', 'entities'];
+        ? ['calendar event', "日历事件"] : ['entity', 'entities'];
       line.appendChild(h('span', { class: 'muted', text: plural(b.subjects, where[0], where[1]) }));
       back.appendChild(line);
     }
@@ -226,7 +222,7 @@ function entityCard(card, d) {
 function joinFigure(d) {
   if (!d.join.cards.length) {
     return nothingHere("一行，每个命名空间",
-                       "该商店中没有人员实体，因此没有可展开的行。");
+                       "该数据库中没有人员实体，因此没有可展开的行。");
   }
   const wrap = h('div');
   const grid = sty(h('div'), {
@@ -284,7 +280,7 @@ function ledgerFigure(d) {
   })), { labelW: 150, rowH: 26 });
 
   const table = tableView(
-    ['namespace', "指向", 'occurrences', 'distinct', 'on the owner row', 'on the widest row', "的解决方案"],
+    ['namespace', "指向", 'occurrences', 'distinct', "在所有者行", 'on the widest row', "的解决方案"],
     d.ledger.map(l => [l.ns, l.kind, full(l.occurrences), full(l.distinct),
                        l.on_owner ? 'yes' : '—', l.on_peer ? 'yes' : '—', l.note]));
 
@@ -316,7 +312,7 @@ function islandsFigure(d) {
   return figure({
     wide: true,
     title: "身份连接实际达到多远",
-    note: `商店中的每一个${full(total)}个人实体，由多少个外部 `
+    note: `数据库中的每一个${full(total)}个人实体，由多少个外部 `
         + `命名空间将其自己的行解析为。联系人和照片面部簇重叠 `
         + `exactly ${plural(d.islands.contacts_and_photos, 'person', 'people')}.`,
     legend: legend(segments, 'rect'),
@@ -332,13 +328,13 @@ function correction(d) {
   return h('div', { class: 'callout' }, [
     h('div', { class: 'callout-icon', text: 'i' }),
     h('div', {}, [
-      h('h4', { text: "有多少人登陆多个商店" }),
+      h('h4', { text: "有多少人登陆多个数据库" }),
       h('p', { text:
         `每个人实体所携带的引用： `
         + i.buckets.filter(b => / only$/.test(b.label))
                   .map(b => ` ${full(b.people)}至${b.label.replace(/ only$/, '')}单独`).join(', ')
         + `, ${full(i.none)} to nothing outside this file, and `
-        + `${plural(i.multi, 'person', 'people')} of ${full(i.people)} into two or more. `
+        + ` 、${plural(i.multi, 'person', 'people')}、${full(i.people)}分为两个或多个。 `
         + `${full(i.multi_in_circle)} of those ${full(i.multi)} are members of the Family Sharing circle.` }),
     ]),
   ]);

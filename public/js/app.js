@@ -143,33 +143,31 @@ function drawGaps({ slot, items }) {
   const missing = all.filter(g => g.kind !== 'redact');
   const notes = [];
   if (missing.length) {
-    notes.push("iKnow 无法读取此页面上的所有内容。取决于下面几行 "
-             + "显示为空或为零，这不是测量值。");
+    notes.push('部分数据读取失败。依赖这些数据的图表可能显示为空或零。');
   }
   if (kinds.has('query')) {
-    notes.push("Apple 在 macOS 版本之间添加并重命名了列，因此该 Mac 上的商店可以拥有 "
-             + "的形状与 iKnow 所针对的形状不同。");
+    notes.push('不同 macOS 版本的数据库结构可能不同。');
   }
   if (kinds.has('denied')) {
-    notes.push("macOS 无法打开商店通常意味着运行 server.py 的终端缺乏完整磁盘访问权限。");
+    notes.push('请检查运行 server.py 的终端是否拥有「完全磁盘访问权限」。');
   }
   if (kinds.has('redact')) {
-    notes.push("启用“编辑共享”后，本页面上不会替换以下来源的内容。");
+    notes.push('以下来源遮盖失败，分享屏幕前请确认页面上是否还有个人信息。');
   }
   const box = h('div', { class: 'callout callout-warning data-gaps', role: 'status' }, [
     h('div', { class: 'callout-icon', text: '!' }),
     h('div', {}, [
-      h('h4', { text: missing.length ? "本页部分内容可能缺失" : "编辑可能不完整" }),
+      h('h4', { text: missing.length ? "本页部分内容可能缺失" : "个人信息可能未完全隐藏" }),
       ...notes.map(t => h('p', { text: t })),
       h('ul', {}, all.map(g => h('li', {}, [
         h('span', { class: 'mono', text: g.store }),
         h('span', { text: ` — ${g.detail}` }),
       ]))),
       h('p', {}, [
-        h('span', { text: "如果这看起来不对， " }),
+        h('span', { text: "若需报告此问题，请" }),
         h('a', { href: 'https://github.com/8rank/iKnow/issues', target: '_blank', rel: 'noopener noreferrer',
-                 text: "在 GitHub 上打开一个问题" }),
-        h('span', { text: " 包含这些行和您的 macOS 版本。" }),
+                 text: "在 GitHub 上提交 Issue" }),
+        h('span', { text: "，附上上述诊断和你的 macOS 版本。" }),
       ]),
     ]),
   ]);
@@ -196,14 +194,12 @@ function buildNav() {
     }
   }
   nav.appendChild(h('div', { class: 'sidebar-foot' }, [
-    h('a', { href: 'https://8rank.ai', target: '_blank', rel: 'noopener noreferrer' },
-      [h('span', { text: "来自 " }), h('span', { class: 'the', text: " " }), h('span', { text: "Eighth Rank" })]),
+    h('a', { href: 'https://8rank.ai', target: '_blank', rel: 'noopener noreferrer' }, ['由 Eighth Rank 开发']),
     h('div', { class: 'sidebar-foot-line' }, [
-      h('span', { text: "iKnow 完全由 LLM 生成，可能不是 100% 准确。如果某事应该 "
-                      + "更新， " }),
+      h('span', { text: 'iKnow 由大语言模型生成，结果可能有误。如需反馈，请' }),
       h('a', { href: 'https://github.com/8rank/iKnow/issues', target: '_blank', rel: 'noopener noreferrer',
-               text: "在 GitHub 上打开一个问题" }),
-      h('span', { text: '.' }),
+               text: "在 GitHub 上提交 Issue" }),
+      h('span', { text: '。' }),
     ]),
   ]));
   nav.appendChild(h('div', { class: 'sidebar-redact' }, [
@@ -218,8 +214,7 @@ function buildNav() {
       h('span', { class: 'redact-text' }, [
         h('span', { class: 'redact-label', text: "分享时隐藏个人信息" }),
         h('span', { class: 'redact-sub', text:
-          "姓名、电话号码和地址成为替身；照片模糊。 "
-          + "每个计数和链接都保持原样。" }),
+          '使用代称替换姓名、电话号码和地址，并模糊照片。统计数量和关系连线仍会显示。' }),
       ]),
     ]),
   ]));
@@ -295,7 +290,7 @@ async function boot() {
     const sub = document.getElementById('brand-sub');
     const parts = [];
     if (o.captured) parts.push(o.captured);
-    if (o.triples) parts.push(`${o.triples.toLocaleString('en-US')} facts`);
+    if (o.triples) parts.push(`${o.triples.toLocaleString('zh-CN')} 条图谱记录`);
     sub.textContent = parts.join(' · ') || "本地数据库";
   } catch {
     document.getElementById('brand-sub').textContent = "数据库不可用";

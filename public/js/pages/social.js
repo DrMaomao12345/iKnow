@@ -33,15 +33,9 @@ export const meta = {
   id: 'social',
   nav: "社交图谱",
   group: "系统记录",
-  kicker: "谁知道谁",
-  title: "您的 Mac 与谁链接：商店保存的图表以及 iKnow 在其中找到的圆圈",
-  blurb: "该商店拥有一个与其成员、受邀参加每个日历活动的人组成的团体实体， "
-       + 'a family-and-friends score per person in its kinship scorecard, and a log of message '
-       + "元数据。该图按原样绘制了商店的行，其中 "
-       + "记分卡位于顶部。所有标记 iKnow 分析的内容都是该应用程序自己对这些行所做的工作， "
-       + "无处存储：它将共享邀请聚集到会议圈中，将群聊聚集到 "
-       + 'chat clusters, at cuts you can move, and opens any circle to its members and the evidence '
-       + 'behind it.',
+  kicker: "人物与关系",
+  title: "Mac 把哪些人联系在一起？",
+  blurb: "图谱保存群组成员、日程参与者和其他关系。iKnow 也会根据这些记录绘制共同出席等关联。",
 };
 
 /* ---------- static UI copy and API bounds. No row values live here. ---------- */
@@ -127,7 +121,7 @@ const EVIDENCE_LABEL = {
   calendar: "测量的日历重叠 - 每对实际共享的会议",
   channels: "测量的聊天重叠 - 参与者处理每对聊天共享",
   employer: "存储的就业报表，从图表中读出",
-  group: "商店作为组键入的组实体上的组成员资格方面",
+  group: "数据库作为组键入的组实体上的组成员资格方面",
   none: "没有积极的证据——这是规则放置它不能放置的东西的地方",
 };
 
@@ -199,8 +193,8 @@ function layerOfNode(n) {
 /* The mark on everything this page computes itself — clusters, cuts, sweeps,
  * pairings: iKnow's work over the store's rows, stored nowhere. */
 const oursPill = () => h('span', {
-  class: 'pill pill-ours', text: "iKnow的分析",
-  title: "页面加载时由 iKnow 根据商店的行计算得出；商店里什么都没有",
+  class: 'pill pill-ours', text: "iKnow 分析",
+  title: "页面加载时由 iKnow 根据数据库的行计算得出；数据库里什么都没有",
 });
 /** Mark a card built by figure() as iKnow's analysis. */
 function ours(card) {
@@ -449,12 +443,12 @@ export async function render(root) {
 
     root.appendChild(hero({
       value: c.people,
-      label: c.people === 1 ? 'person on the graph' : "人",
-      detail: `正如商店所保留的那样，链接到${plural(c.records, "事件及其他记录", "事件及其他记录")}， `
+      label: c.people === 1 ? "图中的人" : "人",
+      detail: `正如数据库所保留的那样，链接到${plural(c.records, "事件及其他记录", "事件及其他记录")}， `
             + `${plural(c.explicit_groups, 'stored group', "存储组")} and `
             + `${plural(c.orgs, 'employer', 'employers')}`
             + (c.scorecard_only_people ? `; ${full(c.scorecard_only_people)} of them are here only for a kinship-scorecard score. ` : '. ')
-            + `iKnow的分析：${plural(c.derived_circles, 'meeting circle', "会议圈")}和 `
+            + `iKnow 分析：${plural(c.derived_circles, 'meeting circle', "会议圈")}和 `
             + `${plural(c.chat_clusters, 'chat cluster', "聊天集群")}, clustered from overlap at `
             + "下面的削减 - 打开任何一个和规则，它的参数和它触发的证据 "
             + "出现在屏幕上。",
@@ -482,19 +476,19 @@ export async function render(root) {
         sub: ` ${full(c.calendar_people)}通过日历到达`,
       }),
       statTile({
-        label: "People iKnow 在会议圈中的位置",
+        label: "iKnow 根据共同出席记录归入同一组的人",
         value: c.circled_people,
         sub: ` ${full(num(c.unplaced_people) + num(c.solo_people))}在任何圆之外 — 打开检查器`,
         tone: 'warning',
         onclick: () => { if (inspectorCard) inspectorCard.scrollIntoView({ block: 'start' }); },
       }),
       statTile({
-        label: 'Group chats the interaction log names',
+        label: "群聊互动日志名称",
         value: c.channels,
         sub: `；${full(c.channels_with_resolved_person)}包含 iKnow 可以匹配的人`,
       }),
       statTile({
-        label: 'People on the kinship scorecard',
+        label: "亲属关系评分表上的人",
         value: c.scored_people,
         sub: `；${full(c.above_closeness_cut)}等于或高于 iKnow 对${full(cuts.closeness)}的削减 `,
       }),
@@ -510,7 +504,7 @@ export async function render(root) {
       class: 'card-note',
       text: "两个阈值，无处存储：两个人必须有共同的会议份额 "
           + "加入一个圈子，两个群聊的参与人数必须共享 "
-          + 'to be clustered together. Move either and only the circles are recomputed; the '
+          + "聚集在一起。移动其中任意一个，仅重新计算圆；这 "
           + "语句不会改变。",
     }));
 
@@ -621,7 +615,7 @@ export async function render(root) {
                            "最大圆", "切割应用"];
 
         figs.push(ours(figure({
-          title: "同一商店每次切割产生不同数量的圆",
+          title: "同一数据库每次切割产生不同数量的圆",
           note: `在这次扫描过程中，图中没有任何变化——只有阈值发生变化， `
               + `和圆圈数从${full(lo)}到${full(hi)}。 `
               + (atCut
@@ -642,7 +636,7 @@ export async function render(root) {
               + "未放置桩；降低它最终会使每个人都崩溃成一团。",
           legend: legend([
             { label: "人围成一圈", color: SERIES(0) },
-            { label: 'people the rule cannot place', color: SERIES(1) },
+            { label: "人规则不能放置", color: SERIES(1) },
             { label: "人", color: SERIES(2) },
           ], 'line'),
           chart: lines([
@@ -731,16 +725,16 @@ export async function render(root) {
     function ruleLine(cl) {
       const kind = kindOf(cl);
       if (kind === 'bucket') {
-        return cl.note ? String(cl.note) : "目录存储桶 - 商店中没有任何内容将这些组合在一起";
+        return cl.note ? String(cl.note) : "目录存储桶 - 数据库中没有任何内容将这些组合在一起";
       }
       if (cl.note) return String(cl.note);
-      if (kind === 'stored group') return "商店中的一个团体实体，及其会员方面";
+      if (kind === 'stored group') return "数据库中的一个团体实体，及其会员方面";
       if (kind === 'meeting circle') {
         return `共享会议单联动，在 Jaccard 加入 ≥${full(cuts.jaccard)}— `
              + "连接链就足够了，所以并不是里面的每一对都清除了它";
       }
       if (kind === 'chat cluster') {
-        return `单联动群聊分享≥${full(cuts.channel_share)}参与者手柄 — `
+        return `单联动群聊分享≥${full(cuts.channel_share)}参与者通信标识符 — `
              + "连接链就足够了，所以并不是里面的每一对都清除了它";
       }
       return "根据测量的重叠进行聚类";
@@ -863,8 +857,8 @@ export async function render(root) {
     ]));
     card.appendChild(h('p', {
       class: 'card-note',
-      text: 'Every solid edge is a row of the store, coloured by its predicate; hover one to read it. '
-          + "节点颜色是iKnow的分析：它的聚类放置节点的会议圈，其中 "
+      text: '每条实线对应一条图谱记录。将指针悬停在线上可查看关系和来源。'
+          + "节点颜色是iKnow 分析：它的聚类放置节点的会议圈，其中 "
           + "本店不持有。节点大小计算命名节点的行数：其图形事实 "
           + "和参考文献，及其在日志中的交互。拖动到固定位置，双击 "
           + "取消固定，点击查看。在上面的检查器中打开一个圆圈将其隔离在这里。",
@@ -1050,9 +1044,9 @@ export async function render(root) {
     card.appendChild(split);
     card.appendChild(h('p', {
       class: 'card-note',
-      text: `iKnow的分析，对于节点颜色：两个人至少在以下情况下是JOINED `
+      text: `iKnow 分析，对于节点颜色：两个人至少在以下情况下是JOINED `
           + ` ${full(cuts.jaccard)}的活动要么被邀请参加，要么是他们都被邀请参加的活动 - 但是 `
-          + `a circle is one connected component of those joins, not a clique, so two people share a `
+          + `一个圆是这些连接的一个连通分量，而不是一个派系，所以两个人共享一个 `
           + `会圈出。单人 `
           + `联动装置只需要一条链条，因此圆内的一对可以共享小于切割的部分，或者 `
           + `什么都没有。在上方开一个圆圈并配对表格标记 `
@@ -1271,13 +1265,13 @@ export async function render(root) {
             + "就是这么断言的。"
           : kind !== 'bucket'
             ? "按上述切口设置。移动一个，这个圆圈就会变大、缩小或消失——不会 "
-              + "记录在商店的动作。"
+              + "记录在数据库的动作。"
             : derived
               ? "一个目录桶，而不是一个圆圈：它是规则放置它不能放置的东西的地方 "
                 + "位置，因此移动剪辑可以让人们在没有任何记录的情况下进出它 "
                 + "在店里换。"
               : "一个目录桶，不是一个圆圈：它下面的语句是直接存储的， "
-                + "，商店里没有任何东西可以这样分组。",
+                + "，数据库里没有任何东西可以这样分组。",
       }));
       detailBox.appendChild(ruleBox);
 
@@ -1414,7 +1408,7 @@ export async function render(root) {
             text: `Showing ${full(shownShared)} of ${full(sharedTotal)}`
                 + (limits.shared !== undefined && shared.length < sharedTotal
                     ? ` — 端点最多发送${full(limits.shared)}个`
-                    : ' — capped here')
+                    : " — 此处上限")
                 + '. A capped list is not a complete one.',
           }));
         }
@@ -1445,7 +1439,7 @@ export async function render(root) {
                     + "是该组中最弱的对 - 上面的内聚块报告了该数字 "
                     + "超过所有这些。 "
                   : "这是规则必须处理的每一对。 ")
-              + "这里的每个数字都是在请求时计算的；这些都不是商店持有的分数。 "
+              + "这里的每个数字都是在请求时计算的；这些都不是数据库持有的分数。 "
               + (firedN === null ? ''
                   : allFired
                     ? `${full(pairsTotal)}中的每一个都清除了削减，所以这里没有任何依靠 `
@@ -1512,7 +1506,7 @@ export async function render(root) {
       if (triples.length) {
         detailBox.appendChild(subhead(kind === 'bucket'
           ? `下面的陈述 ·${full(triples.length)} `
-          : `The statements that assert it · ${full(triples.length)}`));
+          : `断言它的语句 ·${full(triples.length)} `));
         const confs = triples.map(t => Number(t.confidence)).filter(Number.isFinite);
         const lo = confs.length ? Math.min(...confs) : null;
         const hi = confs.length ? Math.max(...confs) : null;
@@ -1526,7 +1520,7 @@ export async function render(root) {
         detailBox.appendChild(h('p', {
           class: 'card-note',
           text: (kind === 'bucket'
-                  ? `${full(triples.length)} statements in the store sit under this row. `
+                  ? ` ${full(triples.length)}报表位于这一行下方。 `
                   : ` ​​${full(triples.length)}语句断言该组。 `)
               + (confs.length
                   ? (near(lo, hi)
@@ -1540,7 +1534,7 @@ export async function render(root) {
         const tscroll = h('div');
         sty(tscroll, { maxHeight: '340px', overflowY: 'auto' });
         tscroll.appendChild(plainTable(
-          ['subject', 'predicate', 'object', 'confidence', 'ingest sources', 'asserted'],
+          ['subject', 'predicate', 'object', 'confidence', "摄取源", 'asserted'],
           triples.slice(0, TRIPLE_CAP).map(t => [
             textOf(t.subject_label), textOf(t.predicate), cellOf(t.object),
             score(t.confidence), cellOf(t.sources),
@@ -1584,15 +1578,15 @@ export async function render(root) {
       if (!node) {
         panelShell("如何阅读此内容", [
           h('p', { class: 'card-note',
-            text: "单击一个节点 - 或下面列表中的名称 - 查看商店的实际内容 "
+            text: "单击一个节点 - 或下面列表中的名称 - 查看数据库的实际内容 "
                 + "对此持保留态度。这里没有总结任何未记录在案的内容。" }),
           keyList([
-            ["节点尺寸", "商店中的行命名它"],
+            ["节点尺寸", "数据库中的行命名它"],
             ["节点颜色", "它降落的圆圈"],
-            ["红色节点", "商店作为实体持有的团体"],
+            ["红色节点", "数据库作为实体持有的团体"],
             ["灰色节点", "在您隔离的组件之外"],
             ["边色", "它所在行的谓词 — 参见上面的药丸"],
-            ['dashed edge', "：亲属记分卡得分等于或高于削减"],
+            ["虚线边", "：亲属关系评分表得分等于或高于削减"],
             ["褪色节点", "没有链接能够通过当前过滤器"],
           ]),
           h('p', { class: 'card-note',
@@ -1619,7 +1613,7 @@ export async function render(root) {
       if (layerOfNode(node) !== 'records') {   // the switch's nodes are in no component
         tags.appendChild(h('button', {
           class: 'pill', type: 'button', text: clusterName(node.group),
-          title: 'open the meeting circle iKnow placed this node in (iKnow’s analysis)',
+          title: "打开会议圈 iKnow 放置此节点（iKnow 的分析）",
           onclick: () => { openComponent(node.group); if (inspectorCard) inspectorCard.scrollIntoView({ block: 'start' }); },
         }));
       }
@@ -1629,7 +1623,7 @@ export async function render(root) {
       if (node.kind === 'channel') {
         kids.push(row("消息行", full(m.message_rows)));
         kids.push(row("传入/传出", `${full(m.incoming)} / ${full(m.outgoing)}`));
-        kids.push(row("明显的手柄", full(m.handles)));
+        kids.push(row("明显的通信标识符", full(m.handles)));
         kids.push(row('apps', full(m.apps)));
         kids.push(row("第一/最后", `${day(m.first_contact)} → ${day(m.last_contact)}`));
       } else if (node.kind === 'explicit_group') {
@@ -1637,7 +1631,7 @@ export async function render(root) {
         kids.push(row('members', full(m.members)));
         kids.push(row('confidence', score(m.confidence)));
         kids.push(row('asserted', day(m.asserted)));
-        kids.push(row('ingest sources', (m.sources || []).join(', ') || '—'));
+        kids.push(row("摄取源", (m.sources || []).join(', ') || '—'));
         kids.push(row('named in the store', m.named ? 'yes' : 'no'));
         kids.push(row("共享圈代币", full(m.circle_tokens)));
       } else if (node.kind === 'org') {
@@ -1652,7 +1646,7 @@ export async function render(root) {
         kids.push(row("活动组织 · 有组织者", full(m.organized)));
         kids.push(row("事件发送·日历事件发送器", full(m.invited)));
         kids.push(row("电话/电子邮件", `${full(m.phones)} / ${full(m.emails)}`));
-        kids.push(row('graph facts', full(m.facts)));
+        kids.push(row("图表事实", full(m.facts)));
         kids.push(row("交互", full(m.interactions)));
         if (m.interactions) {
           kids.push(row("传入/传出", `${full(m.incoming)} / ${full(m.outgoing)}`));
@@ -1742,11 +1736,11 @@ export async function render(root) {
       root.appendChild(grid(ours(figure({
         title: "圈子，以及没有圈子容纳的人",
         note: `${full(cuts.jaccard)}会议重叠、群聊共享单联动 `
-            + ` ${full(cuts.channel_share)}参与者手柄。第一个${full(comps.length)}柱是 `
+            + ` ${full(cuts.channel_share)}参与者通信标识符。第一个${full(comps.length)}柱是 `
             + `圆圈；它们下面的${full(filed.length)}是目录存储桶 - 所有者、 `
             + `雇主和他们的雇员，聊天没有其他聊天重叠，而且人没有圈子 `
             + `成立。一个人的圆圈不是一个圆圈，所以这些人被报告为无名之辈，而不是 `
-            + `than dressed up as a group. One series, one colour: the row label is the identity here, `
+            + `比打扮成一个团体。一个系列，一种颜色：行标签是这里的标识， `
             + `吧。单击任意栏可在上面的检查器中打开该行。`,
         chart: bars(drawn.map(x => ({
           label: clusterName(x.key),
@@ -1774,8 +1768,8 @@ export async function render(root) {
         title: "会议重叠是密度，而不是亲密程度",
         note: `iKnow 每两个受邀参加同一活动的人配对 —${full(coPairs)}配对超过 `
             + ` ${full(c.attendee_events)}日历活动与参加者。两人为会议提供食物 `
-            + "圆圈 和 未在图中绘制，因为商店中没有一行连接两个受邀者。 "
-            + "定期会议是商店中的一项活动，因此无论召开多少次，它都算一次 "
+            + "圆圈 和 未在图中绘制，因为数据库中没有一行连接两个受邀者。 "
+            + "定期会议是数据库中的一项活动，因此无论召开多少次，它都算一次 "
             + "重复；许多共同的活动意味着许多共同的邀请，而不是友谊。",
         chart: columns(co.map(r => ({ label: String(r.weight), value: r.pairs })),
           { labelEvery: 2 }),
@@ -1785,7 +1779,7 @@ export async function render(root) {
       figure({
         title: "亲属关系记分卡上的家人和朋友的分数",
         note: ` ${full(c.scored_people)}人在亲属关系中携带家人和朋友分数 `
-            + "记分卡，商店的一个单独的表，在图之外。这些乐队是 iKnow 的。 "
+            + "记分卡，数据库的一个单独的表，在图之外。这些乐队是 iKnow 的。 "
             + `几乎所有的人都坐在一排，只有${full(c.above_closeness_cut)}  `
             + `达到了 iKnow 对${full(cuts.closeness)}的剪辑——这就是顶级的原因 `
             + "列出的是入围名单而不是排名。",
@@ -1806,22 +1800,22 @@ export async function render(root) {
       ours(figure({
         title: "日历和消息日志到达同一个人的距离有多远",
         note: "两个人群：通过图表中的日历事件接触到的人群，以及 "
-            + "人的交互日志，一个单独的商店，解析为通过其 "
-            + "手柄索引。 “In Both”是 iKnow 通过图 id 将两者连接起来；商店没有保留 "
-            + 'such count.',
+            + "人的交互日志，一个单独的数据库，解析为通过其 "
+            + "通信标识符索引。 “In Both”是 iKnow 通过图 id 将两者连接起来；数据库没有保留 "
+            + "这样算。",
         chart: bars([
           { label: "人", value: c.calendar_people },
           { label: "已解析日志量的人", value: c.volume_resolved },
           { label: "两者都有", value: c.volume_on_calendar_people },
           { label: "群聊命名可解决的人", value: c.channels_with_resolved_person },
-          { label: 'group chats in total', value: c.channels },
+          { label: '群聊总数', value: c.channels },
         ], { emphasis: 2, labelW: 230 }),
         table: tableView(['population', 'people'], [
           ['reached via the calendar', full(c.calendar_people)],
           ["解析日志量", full(c.volume_resolved)],
           ["两者都有", full(c.volume_on_calendar_people)],
-          ["可见不同的聊天手柄", full(c.channel_handles)],
-          ['chats with a resolvable person', full(c.channels_with_resolved_person)],
+          ["可见不同的聊天通信标识符", full(c.channel_handles)],
+          ["与可解决的人聊天", full(c.channels_with_resolved_person)],
           ["聊天记录", full(c.channels)],
         ]),
       })),
@@ -1864,7 +1858,7 @@ export async function render(root) {
       { key: 'weight', label: "行命名它", get: n => num(n.weight), num: true },
       { key: 'attended', label: "活动受邀参加", get: n => num(n.meta.attended), num: true },
       { key: 'interactions', label: "日志消息", get: n => num(n.meta.interactions ?? n.meta.message_rows), num: true },
-      { key: 'closeness', label: 'family-and-friends', get: n => n.meta.closeness ?? null, num: true },
+      { key: 'closeness', label: '家人和朋友', get: n => n.meta.closeness ?? null, num: true },
     ];
 
     const wrap = h('div', { class: 'viz-table-wrap' });
@@ -1936,7 +1930,7 @@ export async function render(root) {
 
     if (c.retracted_close_people) {
       root.appendChild(callout({
-        title: "实时图表不再包含的人的分数",
+        title: "当前图谱不再包含的人的分数",
         body: ` ${full(c.retracted_close_people)}本页上面画的人的亲密度 `
             + `cut 在图表中根本没有留下任何活动实体 - 图表仅将其事实保留在其内部 `
             + `撤回存档，而记分卡上仍保留其紧密度分数。 `

@@ -1215,14 +1215,14 @@ def person(params):
     try:
         pk = int(str(params.get("id", "")).strip())
     except (TypeError, ValueError):
-        return {"found": False, "reason": "id must be the integer key of a Photos person row"}
+        return {"found": False, "reason": "ID 必须是照片数据库中人物记录的整数键"}
     if not db.has_table(PHOTOS, "ZPERSON"):
         return {"found": False,
-                "reason": "the photo library database is not readable on this device",
+                "reason": "无法读取这台设备的照片数据库",
                 "fix": FDA_FIX}
     p = _person_row(pk)
     if p is None:
-        return {"found": False, "reason": "no person row with that key in the photo library"}
+        return {"found": False, "reason": "照片数据库中找不到对应的人物记录"}
 
     state = _thumb_state()
     folder = state["folder"] if state["available"] else None
@@ -1326,7 +1326,7 @@ def top(params):
     state = _thumb_state()
     if not db.has_table(PHOTOS, "ZPERSON"):
         return {"available": False,
-                "reason": "the photo library database is not readable on this device",
+                "reason": "无法读取这台设备的照片数据库",
                 "fix": FDA_FIX, "clusters": [], "thumbs": state}
     folder = state["folder"] if state["available"] else None
 
