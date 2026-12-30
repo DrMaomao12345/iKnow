@@ -49,11 +49,11 @@ export const RECORD_LINK_COLOUR = {
 };
 /** The same, in words, for a key that names line colours. */
 export const RECORD_LINK_WORD = {
-  event_attendee: ['grey line', 'listed as an event’s attendee'],
-  event_organizer: ['light grey line', 'listed as an event’s organiser'],
-  event_sender: ['pink line', 'the person an event found in an app came from'],
-  record_link: ['green line', 'another stored row tying a person to a record'],
-  stored_person_link: ['salmon line', 'a stored statement with a person at both ends'],
+  event_attendee: ["灰线", "被列为活动参加者"],
+  event_organizer: ["浅灰线", "被列为活动组织者"],
+  event_sender: ["粉红线", "在应用程序中找到的事件来自的人"],
+  record_link: ["绿线", "将一个人与一条记录联系起来的另一个存储行"],
+  stored_person_link: ["三文鱼生产线", "两端都有一个人的存储语句"],
 };
 
 /** The dash the scorecard's lines carry, on the graph and in its swatches. */
@@ -93,9 +93,9 @@ export const dashDerived = origins => l => (origins.get(l.kind) === 'derived'
 
 /* What each stored kind is, in the note's words. Fixed order: the order they are listed. */
 const STORED = [
-  ['family_circle_member', 'membership of the stored group'],
-  ['employed_by', 'employment statements'],
-  ['stored_person_link', 'statements with a person at both ends'],
+  ['family_circle_member', "存储组的成员资格"],
+  ['employed_by', "就业声明"],
+  ['stored_person_link', "两端都有一个人的语句"],
 ];
 const EVENT_ROLES = [
   ['event_attendee', 'attendee'],
@@ -113,8 +113,8 @@ const series = parts => (parts.length < 2 ? parts.join('')
 function storedWordsOf(present) {
   const words = STORED.filter(([k]) => present.has(k)).map(([, w]) => w);
   const roles = EVENT_ROLES.filter(([k]) => present.has(k)).map(([, w]) => w);
-  if (roles.length) words.push(`the ${andList(roles)} rows of events`);
-  if (present.has('record_link')) words.push('the rows tying a person to other records');
+  if (roles.length) words.push(`${andList(roles)}事件行`);
+  if (present.has('record_link')) words.push("将一个人与其他记录联系起来的行");
   return words.length > 2 ? series(words) : words.join(' and ');
 }
 
@@ -138,25 +138,25 @@ export function augmentNote(social, origins) {
     const solid = rows.length
       ? `Every solid line is one row of the graph, with its predicate: ${full(rows.length)} here, `
         + `${storedWordsOf(new Set(rows.map(l => l.kind)))}.`
-      : 'No row of the graph links anything drawn here.';
-    const nodes = records ? ` The ${full(records)} events and other records those rows point at are drawn `
-                            + 'as nodes of their own.' : '';
+      : "图表中没有任何行链接此处绘制的任何内容。";
+    const nodes = records ? ` 绘制这些行指向的${full(records)}事件和其他记录 `
+                            + "作为自己的节点。" : '';
     let outside = '';
     if (scored && scorecard) {
-      outside = ' The dashed lines come from outside the graph: the kinship scorecard, a separate table '
-        + `Apple keeps in the same store. iKnow draws one from you to each of the ${plural(scored, 'person', 'people')} `
-        + `it scores ${full(cut)} or more on family-and-friends.`
-        + (scoreOnly ? ` ${plural(scoreOnly, 'of them is', 'of them are')} on this graph only because of that score`
+      outside = " 虚线来自图外：亲属记分卡，单独的表格 "
+        + `Apple 保留在同一家商店。 iKnow 为您每人抽一张${plural(scored, 'person', 'people')}  `
+        + `在家人和朋友方面的得分为${full(cut)}或更高。`
+        + (scoreOnly ? ` ${plural(scoreOnly, 'of them is', "是")} on this graph only because of that score`
                        + (notInGraph ? `, and ${full(notInGraph)} of those ${notInGraph === 1 ? 'has' : 'have'} `
-                                       + 'no row in the graph at all.' : '.') : '');
+                                       + "图中根本没有行。" : '.') : '');
     } else if (scored) {
-      outside = ` The kinship scorecard, which comes from outside the graph, is switched off: its `
+      outside = ` 来自图表外部的亲属记分卡已关闭：其 `
         + `${plural(scored, 'line', 'lines')}${scoreOnly ? `, the ${plural(scoreOnly, 'person', 'people')} only it puts here,` : ''} `
-        + 'and the family and closeness colours iKnow draws from it are hidden.';
+        + "和 iKnow 从中汲取的家庭和亲密色彩是隐藏的。";
     }
     el.appendChild(h('strong', { text: scored && scorecard
-      ? 'The graph as the store keeps it, and one thing from outside it.'
-      : 'The graph as the store keeps it.' }));
+      ? "商店保存的图表，以及来自外部的一件事。"
+      : "商店保留的图表。" }));
     el.appendChild(document.createTextNode(` ${solid}${nodes}${outside}`));
   }
 
@@ -172,9 +172,9 @@ export function scorecardSwitch(initial, onChange) {
   const btn = h('button', {
     class: 'pill', type: 'button',
     title: 'The dashed lines, and the family and closeness colours, come from the kinship scorecard: '
-         + 'outside the graph, in a separate table of the same store',
+         + "，在同一个商店的单独表中",
     onclick: () => { on = !on; sync(); onChange(on); },
-  }, [key, h('span', { text: 'kinship scorecard · from outside the graph' })]);
+  }, [key, h('span', { text: "亲属记分卡·从图外看" })]);
   function sync() {
     btn.setAttribute('aria-pressed', String(on));
     btn.style.opacity = on ? '1' : '0.45';
@@ -190,31 +190,31 @@ function edgeRows(l, { origins, cut, colourOf, graphRowsOf }) {
   const m = l.meta || {};
   const color = colourOf ? colourOf(l) : null;
   if (origins.get(l.kind) === 'stored' && m.predicate) {
-    const rows = [{ value: m.predicate_label || m.predicate, label: `predicate ${m.predicate}`, color }];
-    if (m.facet) rows.push({ value: m.facet_label || m.facet, label: `facet ${m.facet}` });
-    rows.push({ value: 'one row', label: `of ${m.layer ? 'graph.db ' + m.layer : 'the store'}` });
+    const rows = [{ value: m.predicate_label || m.predicate, label: `谓词${m.predicate} `, color }];
+    if (m.facet) rows.push({ value: m.facet_label || m.facet, label: `刻面${m.facet} ` });
+    rows.push({ value: 'one row', label: `of ${m.layer ? 'graph.db ' + m.layer : "专卖店"}` });
     return rows;
   }
   if (l.kind === WITHDRAWN_KIND) {
-    const rows = [{ value: (m.roles || []).join(', ') || 'withdrawn row', label: 'what the row said', color }];
+    const rows = [{ value: (m.roles || []).join(', ') || "撤排", label: "行说了什么", color }];
     rows.push({ value: m.rows === 1 ? 'one row' : `${full(m.rows)} rows`,
-                label: 'withdrawn from graph.db, kept in its retraction archive' });
+                label: "从 graph.db 中撤回，保留在其撤回存档中" });
     if (m.retracted_at) {
-      rows.push({ value: new Date(m.retracted_at * 1000).toISOString().slice(0, 10), label: 'withdrawn on' });
+      rows.push({ value: new Date(m.retracted_at * 1000).toISOString().slice(0, 10), label: "于 撤回" });
     }
     return rows;
   }
   if (l.kind === SCORECARD_KIND) {
     const rows = [
-      { value: 'no predicate', label: 'from the kinship scorecard, outside the graph', color },
-      { value: full(Number(l.weight)), label: `family-and-friends score, at or above the cut of ${full(cut)}` },
+      { value: "无谓词", label: "来自亲属记分卡，图外", color },
+      { value: full(Number(l.weight)), label: `家人和朋友得分，等于或高于${full(cut)} ` },
     ];
     if (graphRowsOf && graphRowsOf(String(l.target)) === 0) {
-      rows.push({ value: 'no row', label: 'in the graph for this person: they exist only in the scorecard' });
+      rows.push({ value: 'no row', label: "：他们仅存在于记分卡中" });
     }
     return rows;
   }
-  return [{ value: 'no predicate', label: 'not a row of the store', color }];
+  return [{ value: "无谓词", label: "不在商店的一排", color }];
 }
 
 /** The tooltip for the edge under the pointer, as showTip takes it: { title,
@@ -224,7 +224,7 @@ function edgeRows(l, { origins, cut, colourOf, graphRowsOf }) {
  *  line's colour, `graphRowsOf(id)` how many graph rows a scorecard-only person has. */
 export function edgeTip(l, { nameOf, origins, cut, colourOf, graphRowsOf }, also = []) {
   const title = `${nameOf(String(l.source))} — ${nameOf(String(l.target))}`
-    + (also.length ? ` · ${also.length + 1} rows between them` : '');
+    + (also.length ? ` ·${also.length + 1}之间的行数` : '');
   const rows = [l, ...also].flatMap(x => edgeRows(x, { origins, cut, colourOf, graphRowsOf }));
   return { title, rows };
 }

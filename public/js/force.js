@@ -197,7 +197,7 @@ const idOf = v => {
 
 export function forceGraph(container, options = {}) {
   if (!container || typeof container.appendChild !== 'function') {
-    throw new TypeError('forceGraph: a DOM container is required');
+    throw new TypeError("forceGraph：需要 DOM 容器");
   }
 
   /* Two spaces. The layout runs in a fixed one, layoutW x layoutH, centred on
@@ -291,7 +291,7 @@ export function forceGraph(container, options = {}) {
     class: 'force-graph',
     viewBox: `0 0 ${vw} ${vh}`,
     width: vw, height: vh,
-    preserveAspectRatio: 'xMidYMid meet',
+    preserveAspectRatio: "xMidYMid 见面",
     focusable: 'false',
   });
   svg.style.display = 'block';
@@ -327,7 +327,7 @@ export function forceGraph(container, options = {}) {
     'font-size': 12.5,
     display: 'none',
   });
-  empty.textContent = 'nothing to draw here';
+  empty.textContent = "这里没什么可画的";
 
   root.appendChild(gLinks);
   if (onLinkHover) root.appendChild(gHits);
@@ -367,17 +367,17 @@ export function forceGraph(container, options = {}) {
     controls.appendChild(b);
     return b;
   };
-  const btnIn = ctl('in', 'Zoom in (+)', () => zoomBy(ZOOM_STEP, true));
-  const btnOut = ctl('out', 'Zoom out (−)', () => zoomBy(1 / ZOOM_STEP, true));
-  ctl('fit', 'Fit the graph to the frame (0)', () => refit(true));
-  const btnExpand = ctl('expand', 'Fill the window (f)', () => setExpanded(!expanded));
+  const btnIn = ctl('in', "放大(+)", () => zoomBy(ZOOM_STEP, true));
+  const btnOut = ctl('out', "缩小 (−)", () => zoomBy(1 / ZOOM_STEP, true));
+  ctl('fit', "将图表适合框架 (0)", () => refit(true));
+  const btnExpand = ctl('expand', "填充窗口（f）", () => setExpanded(!expanded));
 
   /* Says how to zoom when a plain scroll goes past the graph to the page. */
   const hint = document.createElement('div');
   hint.className = 'force-hint';
   hint.setAttribute('aria-hidden', 'true');
   const mac = typeof navigator === 'object' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-  hint.textContent = `Pinch or ${mac ? '⌘' : 'Ctrl'}-scroll to zoom`;
+  hint.textContent = `捏合或${mac ? '⌘' : 'Ctrl'}- 滚动缩放`;
 
   container.appendChild(controls);
   container.appendChild(svg);
@@ -899,9 +899,9 @@ export function forceGraph(container, options = {}) {
 
     empty.setAttribute('display', nodes.length ? 'none' : 'inline');
     container.setAttribute('aria-label',
-      `Force-directed graph: ${nodes.length} nodes, ${links.length} links. ` +
-      'Tab moves between nodes in size order, Enter selects, Escape clears, ' +
-      'arrow keys pan, plus and minus zoom, 0 fits the graph, f fills the window.');
+      `力向图：${nodes.length}节点，${links.length}链接。 ` +
+      "Tab 按大小顺序在节点之间移动，Enter 选择，Escape 清除， " +
+      "方向键平移、加减缩放，0 适合图形，f 填充窗口。");
   }
 
   function makeNode(p) {
@@ -1286,7 +1286,7 @@ export function forceGraph(container, options = {}) {
     expanded = want;
     expandEl.classList.toggle('force-expanded', want);
     document.documentElement.classList.toggle('force-locked', want);
-    relabel(btnExpand, want ? 'collapse' : 'expand', want ? 'Back to the page (Esc)' : 'Fill the window (f)');
+    relabel(btnExpand, want ? 'collapse' : 'expand', want ? "返回页面（Esc）" : "填充窗口（f）");
     btnExpand.setAttribute('aria-pressed', String(want));
     userMoved = false;                          // a new frame: show the whole graph in it
     scheduleSize();

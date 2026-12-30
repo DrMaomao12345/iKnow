@@ -12,12 +12,12 @@ import { h, figure, statTile, bars, heatmap, stackedBar, hero, legend,
 
 export const meta = {
   id: 'certainty',
-  nav: 'Guessed or given',
-  group: 'What it concluded',
-  kicker: 'Confidence and provenance',
-  title: 'Facts copied into your Mac and facts it inferred sit in the same table, in the same shape',
-  blurb: 'Every row carries a confidence score and a source bitmask. This page shows how the score is spread, decodes ' +
-         'the bitmask into ingest sources (iKnow\'s decode), and lists what sits at the top score.',
+  nav: "推断与记录",
+  group: "系统推断",
+  kicker: "信心和出处",
+  title: "复制到 Mac 中的事实和它推断的事实位于同一张表中，形状相同",
+  blurb: "每行都带有置信度分数和源位掩码。此页面显示分数如何传播、解码 " +
+         "位掩码进入摄取源（iKnow 的解码），并列出得分最高的内容。",
 };
 
 /* ---------- local helpers ---------- */
@@ -60,7 +60,7 @@ export async function render(root) {
   const byTable = Object.fromEntries(layers.map(l => [l.table, l]));
   if (!live.rows) {
     root.appendChild(h('div', { class: 'empty',
-      text: 'The triple store this page reads is not present in this bundle, so there is no confidence column to measure.' }));
+      text: "​​ 此页面读取的三元组存储不存在于该捆绑包中，因此没有可测量的置信度列。" }));
     return;
   }
   const liveLayers = layers.filter(l => l.live);
@@ -73,8 +73,8 @@ export async function render(root) {
 
   const noneCertain = liveLayers.filter(l => l.rows > 0 && l.certain === 0);
   const detail = [
-    `${full(live.certain)} live fact${s(live.certain)} (${share(live.certain, live.rows)}) carry the highest score the ` +
-    `store uses; the rest sit below it, in the same columns. A lower score does not by itself mean a fact was inferred.`,
+    ` ${full(live.certain)}现场事实${s(live.certain)}(${share(live.certain, live.rows)}) 获得最高分 ` +
+    `商店使用；其余的位于其下方，在同一列中。较低的分数本身并不意味着推断出事实。`,
   ];
   if (noneCertain.length) {
     detail.push(cap(`${listOf(noneCertain.map(l => l.note))} — ${full(noneCertain.reduce((n, l) => n + l.rows, 0))} of ` +
@@ -98,7 +98,7 @@ export async function render(root) {
     sub: `${share(live.uncertain, live.rows)} of the live store`,
   }));
   tiles.appendChild(statTile({
-    label: 'distinct confidence values',
+    label: "独特的置信值",
     value: live.values,
     sub: `the whole scale the store actually uses, across ${full(live.rows)} rows`,
   }));
@@ -109,11 +109,11 @@ export async function render(root) {
     tone: 'warning',
   }));
   tiles.appendChild(statTile({
-    label: 'ingest bits seen in the data',
+    label: "摄取数据中看到的位",
     value: sources.bits.filter(b => (b.live_rows || 0) > 0).length,
     sub: sources.phase_idle.length
-      ? `${full(sources.phase_idle.length)} more ingest${s(sources.phase_idle.length)} ran and wrote nothing`
-      : 'every registered ingest contributed',
+      ? ` ${full(sources.phase_idle.length)}更多摄取${s(sources.phase_idle.length)}跑了，什么也没写`
+      : "每个注册的摄取都有贡献",
   }));
   root.appendChild(tiles);
 
@@ -127,20 +127,20 @@ export async function render(root) {
   const tailRows = tail.reduce((n, r) => n + r.rows, 0);
 
   root.appendChild(figure({
-    title: `Every confidence value in ${stable.note}, at the resolution it is stored`,
+    title: `${stable.note}中的每个置信值，以其存储的分辨率`,
     wide: true,
-    note: `${full(stable.distinct_values)} distinct values across ${full(stable.rows)} rows. Nothing on this chart is ` +
-          `bucketed: one bar is one exact stored number. ${full(bulk.length)} value${s(bulk.length)} carry ` +
-          `${full(bulkRows)} rows (${share(bulkRows, stable.rows)}) and the remaining ${full(tail.length)} carry ` +
-          `${full(tailRows)} between them, which is why most of this chart is hairlines. A four-bucket summary of the ` +
-          `same column would hide how few distinct values the scale really uses.`,
+    note: ` ${full(stable.distinct_values)}${full(stable.rows)}行中的不同值。这张图表上没有任何内容 ` +
+          `桶状：一格是一个精确存储的数字。${full(bulk.length)}值${s(bulk.length)}进位 ` +
+          ` ${full(bulkRows)}行 (${share(bulkRows, stable.rows)}) 和剩余的${full(tail.length)}进位 ` +
+          ` ${full(tailRows)}，这就是为什么这张图表大部分都是细线。总结了四点 ` +
+          `同一列将隐藏比例实际使用的不同值的数量。`,
     chart: bars(sh.map(r => ({
       label: conf(r.confidence),
       value: r.rows,
-      meta: `${full(r.entities)} entit${r.entities === 1 ? 'y' : 'ies'} · ${full(r.predicates)} predicate${s(r.predicates)}`,
+      meta: ` ${full(r.entities)}实体${r.entities === 1 ? 'y' : 'ies'}·${full(r.predicates)}谓词${s(r.predicates)} `,
     })), { labelW: 200, rowH: 26 }),
     table: tableView(
-      ['confidence', 'rows', 'share of layer', 'plain attributes', 'reified statements', 'predicates', 'entities'],
+      ['confidence', 'rows', "层数", "普通属性", "具体化陈述", 'predicates', 'entities'],
       sh.map(r => [conf(r.confidence), full(r.rows), share(r.rows, stable.rows), full(r.attributes),
                    full(r.statements), full(r.predicates), full(r.entities)]),
     ),
@@ -152,23 +152,23 @@ export async function render(root) {
     const threes = tail.filter(r => r.rows === 3);
     const others = tail.filter(r => r.rows !== 3);
     const tailNote =
-      `The same rows, on their own scale. The cut is stated rather than eyeballed: every stored value carrying under ` +
-      `1% of the layer. The store does not say how these values are produced. ` +
-      `If each value came from one statement written as three facets, it would arrive in groups of three. ` +
+      `相同的行，按自己的比例。削减是明示的而不是肉眼可见的：每项储值都包含在 ` +
+      `1%的层。商店没有说明这些值是如何产生的。 ` +
+      `如果每个值都来自写为三个方面的一个语句，则它将以三个为一组到达。 ` +
       `Measured here, ${full(threes.length)} of ${full(tail.length)} value${s(tail.length)} do exactly that` +
       (others.length
         ? `, and ${full(others.length)} do not — ${listOf(others.map(r => `${conf(r.confidence)} carries ${full(r.rows)}`))}.`
         : `, with no exception.`);
     root.appendChild(figure({
-      title: 'The thin tail, at its own scale',
+      title: "细尾，有自己的规模",
       note: tailNote,
       chart: bars(tail.map(r => ({
         label: conf(r.confidence),
         value: r.rows,
-        meta: `${full(r.attributes)} plain attribute${s(r.attributes)} · ${full(r.statements)} statement${s(r.statements)}`,
+        meta: ` ${full(r.attributes)}普通属性${s(r.attributes)}·${full(r.statements)}声明${s(r.statements)} `,
       })), { labelW: 200, rowH: 26 }),
       table: tableView(
-        ['confidence', 'rows', 'plain attributes', 'reified statements', 'entities'],
+        ['confidence', 'rows', "普通属性", "具体化陈述", 'entities'],
         tail.map(r => [conf(r.confidence), full(r.rows), full(r.attributes), full(r.statements), full(r.entities)]),
       ),
     }));
@@ -178,19 +178,19 @@ export async function render(root) {
 
   const segs = bands.bands.map((b, i) => ({ label: b.label, value: b.live, color: SERIES(i) }));
   root.appendChild(figure({
-    title: 'Certain and uncertain, across the live store',
-    note: `These four groups are bands, not stored values — the chart above is the exact distribution. ` +
-          cap(`${liveLayers.map(l => `${l.note} holds ${full(l.rows)} row${s(l.rows)} over ${full(l.distinct_values)} ` +
-            `distinct value${s(l.distinct_values)}`).join('; ')}. `) +
+    title: "确定与不确定，跨越直播店",
+    note: `这四组是波段，而不是存储的值 - 上图是精确的分布。 ` +
+          cap(`${liveLayers.map(l => ` ${l.note}持有${full(l.rows)}行${s(l.rows)}超过${full(l.distinct_values)}  ` +
+            `独特值${s(l.distinct_values)} `).join('; ')}. `) +
           (archivedRows
-            ? `The ${full(archivedRows)} retracted rows are kept out of these totals; each one still carries the score it ` +
-              `had on the day the fact was withdrawn, and ${archivedCertain === 0 ? 'none of them is certain' :
-               `${full(archivedCertain)} of them are certain`}.`
+            ? `${full(archivedRows)}缩回的行不包含在这些总数中；每个人仍然带着分数 ` +
+              `已于当天撤回该事实，而${archivedCertain === 0 ? "没有一个是确定的" :
+               ` ${full(archivedCertain)}其中确定`}。`
             : ''),
     legend: legend(segs.map(x => ({ label: x.label, color: x.color })), 'rect'),
     chart: stackedBar(segs),
     table: tableView(
-      ['layer', 'what it holds', 'rows', 'at 1.0', 'below 1.0', 'distinct values', 'lowest', 'highest'],
+      ['layer', "它容纳了什么", 'rows', 'at 1.0', 'below 1.0', "独特的价值观", 'lowest', 'highest'],
       layers.map(l => [l.label, l.note, full(l.rows), full(l.certain), full(l.uncertain),
                        full(l.distinct_values), conf(l.min), conf(l.max)]),
     ),
@@ -201,21 +201,21 @@ export async function render(root) {
   /* ---- 5. the dossier: what sorting by confidence gives you ---- */
 
   root.appendChild(figure({
-    title: 'Sort the store by confidence, and this is what the top of the list is made of',
+    title: "按置信度对商店进行排序，这就是列表顶部的内容",
     wide: true,
-    note: `${full(dossier.rows)} row${s(dossier.rows)} sit at the store's highest score (${conf(dossier.threshold)}), ` +
-          `spread over ${full(dossier.entities)} entit${dossier.entities === 1 ? 'y' : 'ies'} — ` +
-          `${full(dossier.people)} of them people, ${full(dossier.named)} of them carrying a name, ` +
-          `${full(dossier.reachable)} of them carrying contact information` +
+    note: ` ${full(dossier.rows)}排${s(dossier.rows)}坐店内最高分（${conf(dossier.threshold)}）， ` +
+          `传播到${full(dossier.entities)}实体${dossier.entities === 1 ? 'y' : 'ies'}— ` +
+          ` ${full(dossier.people)}他们中的人，${full(dossier.named)}他们中带着名字， ` +
+          ` ${full(dossier.reachable)}其中携带联系方式` +
           (dossier.owner_marked ? `, and one of them flagged as the device owner` : '') + `. ` +
-          `One ORDER BY on the confidence column produces this list; nothing else is filtered or inferred.`,
+          `置信度列上的一个 ORDER BY 会生成此列表；没有任何其他内容被过滤或推断。`,
     chart: bars(certain_by_pred.map(r => ({
       label: r.label,
       value: r.rows,
-      meta: `${full(r.entities)} entit${r.entities === 1 ? 'y' : 'ies'}`,
+      meta: ` ${full(r.entities)}实体${r.entities === 1 ? 'y' : 'ies'} `,
     })), { labelW: 210 }),
     table: tableView(
-      ['predicate', 'what it asserts', 'rows', 'entities', 'rows about a person', 'people'],
+      ['predicate', "它的主张是什么", 'rows', 'entities', "左右划人", 'people'],
       certain_by_pred.map(r => [r.predicate, r.label, full(r.rows), full(r.entities),
                                 full(r.person_rows), full(r.person_entities)]),
     ),
@@ -230,24 +230,24 @@ export async function render(root) {
   const classRows = subject_classes.reduce((n, c) => n + c.rows, 0);
 
   root.appendChild(figure({
-    title: 'What your Mac is unsure about, ranked by what it is asserting',
+    title: "您的 Mac 不确定的内容，按其声称的内容排名",
     wide: true,
-    note: `${full(stable.uncertain)} row${s(stable.uncertain)} in ${stable.note} sit below the top score, over ` +
+    note: ` ${full(stable.uncertain)}排${s(stable.uncertain)}中${stable.note}坐下面最高分，超过 ` +
           `${full(uncertain_by_pred.length)} predicate${s(uncertain_by_pred.length)}. ` +
-          (capped ? `The chart shows the largest ${CAP}; the table lists all ${full(uncertain_by_pred.length)}. ` : '') +
+          (capped ? `图表显示最大的是${CAP}；该表列出了所有${full(uncertain_by_pred.length)}。 ` : '') +
           (biggestClass
             ? `Read this one carefully before being alarmed by it: the subjects carrying these rows are ` +
               `${subject_classes.map(c => `${full(c.rows)} on ${c.label}`).join(', ')}, so the single biggest block of ` +
-              `uncertainty in the graph sits on ${biggestClass.label} (${share(biggestClass.rows, classRows)} of it), ` +
-              `not on people. The "rows about a person" column is the one that matters, and it is the smaller number.`
+              `不确定性位于${biggestClass.label}（其中的${share(biggestClass.rows, classRows)}）， ` +
+              `不上人。 “关于一个人的行”列是最重要的，它是较小的数字。`
             : ''),
     chart: bars(shown.map(r => ({
       label: r.label,
       value: r.rows,
-      meta: `${full(r.person_rows)} on a person · ${conf(r.min_conf)} to ${conf(r.max_conf)}`,
+      meta: ` ${full(r.person_rows)}上一个人 ·${conf(r.min_conf)}至${conf(r.max_conf)} `,
     })), { labelW: 210 }),
     table: tableView(
-      ['predicate', 'what it asserts', 'rows', 'entities', 'rows about a person', 'people', 'lowest', 'highest', 'distinct values'],
+      ['predicate', "它的主张是什么", 'rows', 'entities', "左右划人", 'people', 'lowest', 'highest', "独特的价值观"],
       uncertain_by_pred.map(r => [r.predicate, r.label, full(r.rows), full(r.entities), full(r.person_rows),
                                   full(r.person_entities), conf(r.min_conf), conf(r.max_conf), full(r.distinct_values)]),
     ),
@@ -271,11 +271,11 @@ export async function render(root) {
       note: `${full(split.rows.length)} predicate${s(split.rows.length)} in ${stable.note} appear at the top score AND ` +
             `below it, on different rows (the table's key keeps any one claim to a single row). ` +
             `${full(split.one_side_only)} of the layer's ${full(split.predicates)} predicates stay on one side. ` +
-            `Cells show the share of each predicate's rows in each band; the table gives the counts. The confidence alone ` +
-            `does not say whether a given "same as" or "name" row was copied or concluded.`,
+            `单元格显示每个谓词的行在每个带中所占的份额；该表给出了计数。唯有信心 ` +
+            `没有说明给定的“相同”或“名称”行是否被复制或得出结论。`,
       chart: heatmap(cells, rowNames, colNames, { labelW: 200, cellH: 26, unit: "% of this predicate's rows" }),
       table: tableView(
-        ['predicate', 'what it asserts', 'at 1.0', 'below 1.0', 'entities', 'distinct values'],
+        ['predicate', "它的主张是什么", 'at 1.0', 'below 1.0', 'entities', "独特的价值观"],
         split.rows.map(r => [r.predicate, r.label, full(r.certain), full(r.uncertain),
                              full(r.entities), full(r.distinct_values)]),
       ),
@@ -293,29 +293,29 @@ export async function render(root) {
   const worstBit = sources.bits.slice().sort((a, b) => b.undercount - a.undercount)[0];
 
   root.appendChild(figure({
-    title: 'Where each fact came from, decoded out of the bitmask',
+    title: "每个事实来自哪里，从位掩码中解码",
     wide: true,
-    note: `The ${sources.bits.length} ingest source${s(sources.bits.length)} that wrote this store, recovered from the ` +
+    note: `编写此存储的${sources.bits.length}摄取源${s(sources.bits.length)}，从 ` +
           `\`sources\` column. That column is a bitmask, not an id: ${full(sources.multi_bit_values)} of the ` +
-          `${full(sources.values.length)} distinct values observed set more than one bit, because several ingests asserted ` +
+          ` ${full(sources.values.length)}观察到的不同值设置了多个位，因为多个摄取已断言 ` +
           `the same fact. ${full(multiBitRows)} live rows are like that, and a GROUP BY on the raw column files every one ` +
-          `of them under a combination number that names no ingest at all — so they drop out of every ingest total at ` +
-          `once, ${full(undercount)} attributions lost` +
+          `的组合编号根本没有命名任何摄取 - 因此它们从每次摄取总数中消失 ` +
+          `一次，${full(undercount)}属性丢失` +
           (worstBit ? `, ${full(worstBit.undercount)} of them from ${worstBit.name} alone` : '') + `. ` +
-          `The bars below test bits instead, so a fact asserted by several ingests is counted once under each of them and ` +
-          `the bars deliberately sum past the ${full(live.rows)} live rows. ` +
+          `测试位下方的条形图相反，因此由多个摄取断言的事实在每个位置下计数一次，并且 ` +
+          `条形图故意对${full(live.rows)}实时行进行求和。 ` +
           (sources.unnamed_bits.length
-            ? `${full(sources.unnamed_bits.length)} bit${s(sources.unnamed_bits.length)} in use cannot be named. `
-            : `No bit in use is left unnamed, and ${full(sources.zero_mask_rows)} rows set no bit at all. `) +
-          `This decode is derived, not documented — no shipped Apple resource in this bundle names these bits.`,
+            ? ` ${full(sources.unnamed_bits.length)}使用中的位${s(sources.unnamed_bits.length)}不能命名。 `
+            : `使用中的任何位都未命名，并且${full(sources.zero_mask_rows)}行根本不设置任何位。 `) +
+          `此解码是派生的，未记录 - 此捆绑包中没有附带的 Apple 资源命名这些位。`,
     chart: bars(sources.bits.map(b => ({
       label: b.name,
       value: b.live_rows,
-      meta: `${full(b.entities)} entit${b.entities === 1 ? 'y' : 'ies'} · bit ${b.bit}`,
+      meta: ` ${full(b.entities)}实体${b.entities === 1 ? 'y' : 'ies'}· 位${b.bit} `,
     })), { labelW: 200 }),
     table: tableView(
-      ['ingest source', 'bit', 'mask', 'ingest id', ...layers.map(l => l.label),
-       'entities', 'a raw GROUP BY would say', 'rows it would miss'],
+      ["摄取源", 'bit', 'mask', "摄取 ID", ...layers.map(l => l.label),
+       'entities', "原始 GROUP BY 会说", "会错过的行"],
       sources.bits.map(b => [b.name, b.bit, b.mask, b.phase_source, ...layers.map(l => full(b[l.table])),
                              full(b.entities), full(b.naive_rows), full(b.undercount)]),
     ),
@@ -326,13 +326,13 @@ export async function render(root) {
   const agreeing = proof.filter(p => p.agrees);
   if (proof.length) {
     root.appendChild(figure({
-      title: 'The decode, re-derived on this machine rather than taken on trust',
+      title: "解码，在本机上重新导出而不是信任",
       wide: true,
-      note: `No resource shipped in this bundle names the bits, so the mapping above has to be earned. Two independent ` +
+      note: `此捆绑包中没有提供任何资源来命名这些位，因此必须获得上面的映射。两个独立的 ` +
             `tests, both run against this store just now. First: on every row that sets exactly one bit, look at which ` +
             `provenance namespace the row cites — if a bit is one ingest, it should always be the same one. ` +
             `${full(exclusive.length)} of ${full(proof.length)} bits cite exactly one namespace and nothing else. ` +
-            `Second: count every row carrying that namespace anywhere in the store and compare it to every row with that ` +
+            `第二：计算存储中任何位置携带该名称空间的每一行，并将其与具有该名称空间的每一行进行比较 ` +
             `bit set — ${full(agreeing.length)} of ${full(proof.length)} match exactly.`,
       chart: bars(proof.map(p => ({
         label: p.name,
@@ -340,8 +340,8 @@ export async function render(root) {
         meta: `cites ${p.namespace || 'nothing'} · ${full(p.namespaces)} namespace${s(p.namespaces)} seen`,
       })), { labelW: 200 }),
       table: tableView(
-        ['ingest source', 'bit', 'provenance namespace it cites', 'namespaces seen on single-bit rows',
-         'single-bit rows', 'rows with that namespace', 'rows with that bit', 'counts agree'],
+        ["摄取源", 'bit', 'provenance namespace it cites', "命名空间",
+         'single-bit rows', "行", "行与该位", "计数一致"],
         proof.map(p => [p.name, p.bit, p.namespace || '—', full(p.namespaces), full(p.single_bit_rows),
                         full(p.namespace_rows), full(p.bit_rows), p.agrees ? 'yes' : 'no']),
       ),
@@ -350,16 +350,16 @@ export async function render(root) {
 
   if (sources.phase_idle.length) {
     root.appendChild(figure({
-      title: 'Ingests that ran and contributed nothing',
-      note: `${full(sources.phase_total)} ingest source${s(sources.phase_total)} are registered in the build-status ` +
-            `table and ${full(sources.bits.filter(b => (b.live_rows || 0) > 0).length)} bits appear in the data. The other ` +
-            `${full(sources.phase_idle.length)} completed with no triple on this device. ` +
+      title: "运行但未贡献任何内容的摄取",
+      note: ` ${full(sources.phase_total)}摄取源${s(sources.phase_total)}已在构建状态中注册 ` +
+            `表和${full(sources.bits.filter(b => (b.live_rows || 0) > 0).length)}位出现在数据中。另一个 ` +
+            ` ${full(sources.phase_idle.length)}在该设备上完成，没有三元组。 ` +
             (sources.phase_statuses.length === 1
-              ? `Every registered ingest reports the same terminal status (${String(sources.phase_statuses[0])}), so this snapshot cannot tell you what other status `
-              : `The registered ingests report ${full(sources.phase_statuses.length)} terminal statuses (${sources.phase_statuses.map(String).join(', ')}); this snapshot cannot tell you what each status `) +
-            `values would mean.`,
+              ? `每个注册的摄取都会报告相同的终端状态（${String(sources.phase_statuses[0])}），因此此快照无法告诉您其他状态 `
+              : `注册的摄取报告${full(sources.phase_statuses.length)}终端状态（${sources.phase_statuses.map(String).join(', ')}）；此快照无法告诉您每个状态 `) +
+            `值的含义。`,
       chart: tableView(
-        ['ingest id', 'implied bitmask', 'reported status', ...liveLayers.map(l => l.note)],
+        ["摄取 ID", "隐含位掩码", 'reported status', ...liveLayers.map(l => l.note)],
         sources.phase_idle.map(r => [r.source, r.mask, r.status,
                                      ...liveLayers.map(l => full(l.table === 'stable_graph' ? r.stable_rows : r.event_rows))]),
       ),
@@ -375,26 +375,26 @@ export async function render(root) {
   root.appendChild(figure({
     title: `${full(concentrated.length)} of ${full(sources.bits.length)} ingests put at least 95% of their rows on a single confidence value`,
     wide: true,
-    note: `Each row is one ingest; each cell is the share of that ingest's live output landing in that band. ` +
-          `${full(concentrated.length)} of the ${full(sources.bits.length)} ingests put at least 95% of ` +
-          `their rows on a single value ` +
+    note: `每行一次摄取；每个单元格是该摄取的实时输出落在该频段的份额。 ` +
+          ` ${full(concentrated.length)}的${full(sources.bits.length)}摄取量至少占 95% ` +
+          `将它们的行放在单个值上 ` +
           `(${concentrated.map(b => `${b.name} at ${conf(b.modal_confidence)}`).join(', ')})` +
-          (oneValue.length ? ` — ${listOf(oneValue.map(b => b.name))} never reach${oneValue.length === 1 ? 'es' : ''} for ` +
-            `a second value at all` : '') +
+          (oneValue.length ? ` —${listOf(oneValue.map(b => b.name))}永远不会达到${oneValue.length === 1 ? 'es' : ''} ` +
+            `完全是第二个值` : '') +
           `. Taking each confidence value and guessing the ingest that wrote most of its rows places ` +
-          `${full(conf_source.rule_hits)} of ${full(conf_source.rule_rows)} live rows ` +
+          ` ${full(conf_source.rule_hits)}${full(conf_source.rule_rows)}活排 ` +
           `(${share(conf_source.rule_hits, conf_source.rule_rows)}) correctly` +
           (conf_source.deterministic_layers.length
             ? `, and in ${full(conf_source.deterministic_layers.length)} of the ${full(layers.length)} layers — ` +
-              `${listOf(conf_source.deterministic_layers.map(l => l.note || l.label))} — the mapping is exact: ` +
-              `${full(conf_source.deterministic_layers.reduce((n, l) => n + l.rows, 0))} rows in which no confidence value ` +
-              `is ever shared by two ingests.`
+              ` ${listOf(conf_source.deterministic_layers.map(l => l.note || l.label))}— 映射是准确的： ` +
+              ` ${full(conf_source.deterministic_layers.reduce((n, l) => n + l.rows, 0))}没有置信值的行 ` +
+              `曾经由两个摄取共享。`
             : `.`) +
-          ` So the number is a good proxy for WHERE a fact entered the graph and a poor one for how likely it is to be true.`,
+          ` 因此，这个数字可以很好地代表事实进入图表的位置，但不能很好地代表事实的真实可能性。`,
     chart: heatmap(srcCells, conf_source.sources, bands.spec.map(b => b.short),
                    { labelW: 200, cellH: 26, unit: "% of this ingest's live rows" }),
     table: tableView(
-      ['confidence value', 'live rows', 'ingest on most of them', 'rows with that ingest', 'share'],
+      ["置信值", "活排", "摄取其中大部分", "行与该摄取", 'share'],
       conf_source.dominant.map(r => [conf(r.confidence), full(r.rows), r.source || '—',
                                      full(r.source_rows), share(r.source_rows, r.rows)]),
     ),
@@ -407,24 +407,24 @@ export async function render(root) {
 
   root.appendChild(figure({
     title: dup.totals.empty === 0
-      ? 'Below the bitmask, every row names the record it came out of'
+      ? "在位掩码下方，每行命名它所来自的记录"
       : `Below the bitmask, ${full(dup.totals.rows - dup.totals.empty)} of ${full(dup.totals.rows)} rows name the record they came out of`,
     wide: true,
     note: `\`sourceDuplicates\` is the finer-grained provenance column. It is present on all ` +
-          `${full(dup.totals.rows)} rows in every layer, and ${full(dup.totals.empty)} of them are empty. Each cell holds one or more ` +
-          `typed, namespaced references across ${full(dup.provenance_namespaces)} namespace${s(dup.provenance_namespaces)}, ` +
-          `joined by an ASCII record separator (0x1E), not a comma, a semicolon or a pipe: split on the wrong character and ` +
-          `you read this store's widest cell — ${full(dup.totals.max_chars)} characters of it — as a single reference. ` +
-          `${full(dup.totals.multi)} rows name more than one source ` +
-          `record, and the widest cell alone holds ` +
+          ` ${full(dup.totals.rows)}行，其中${full(dup.totals.empty)}为空。每个单元格容纳一个或多个 ` +
+          `跨${full(dup.provenance_namespaces)}命名空间${s(dup.provenance_namespaces)}的类型命名空间引用， ` +
+          `由 ASCII 记录分隔符 (0x1E) 连接，而不是逗号、分号或竖线：在错误的字符上进行分割并 ` +
+          `您将这家商店最宽的单元格（其中的${full(dup.totals.max_chars)}个字符）作为单个参考。 ` +
+          ` ${full(dup.totals.multi)}行名称多个来源 ` +
+          `记录，最宽单元单独保持 ` +
           `${full(biggestCell ? biggestCell.refs : 0)} references.`,
     chart: bars(dup.rows.map(r => ({
       label: r.ns,
       value: r.rows,
-      meta: `${full(r.records)} distinct source record${s(r.records)} · ${r.kind}`,
+      meta: ` ${full(r.records)}不同源记录${s(r.records)}·${r.kind} `,
     })), { labelW: 170 }),
     table: tableView(
-      ['namespace', 'what it names', 'rows', 'distinct source records', 'entities', 'in multi-record cells',
+      ['namespace', "它的名字是什么", 'rows', 'distinct source records', 'entities', 'in multi-record cells',
        ...layers.map(l => l.label)],
       dup.rows.map(r => [r.ns, r.note, full(r.rows), full(r.records), full(r.entities), full(r.multi_rows),
                          ...layers.map(l => full(r.layers[l.table] || 0))]),
@@ -432,14 +432,14 @@ export async function render(root) {
   }));
 
   root.appendChild(figure({
-    title: 'How many source records one fact is allowed to cite',
-    note: `The distribution of references per cell. Rows further right cite more source records for the same row.`,
+    title: "一个事实允许引用多少条源记录",
+    note: `每个单元格的引用分布。更右边的行引用同一行的更多源记录。`,
     chart: bars(dup.refs_per_cell.slice().sort((a, b) => a.refs - b.refs).map(r => ({
-      label: `${full(r.refs)} record${s(r.refs)}`,
+      label: ` ${full(r.refs)}记录${s(r.refs)} `,
       value: r.rows,
     })), { labelW: 130, rowH: 24 }),
     table: tableView(
-      ['source records cited', 'rows'],
+      ["引用的源记录", 'rows'],
       dup.refs_per_cell.slice().sort((a, b) => a.refs - b.refs).map(r => [full(r.refs), full(r.rows)]),
     ),
   }));
@@ -447,22 +447,22 @@ export async function render(root) {
   root.appendChild(callout(
     '`sourceDuplicates` adds attribution, not join targets',
     `\`sourceDuplicates\` looks like a second join surface into Contacts, one that could reference contact records ` +
-    `appearing nowhere else. Measured across all ${full(dup.totals.rows)} rows and all ` +
-    `${full(dup.provenance_namespaces)} provenance namespaces, it is not one here: ${full(dup.only_in_provenance)} ` +
-    `references exist in the provenance column that are not also present in the object column, in either direction. The ` +
-    `column adds no new join targets. What it does add is attribution: ${full(literal)} live rows whose value is a plain ` +
-    `literal — a name, a date, a handle, a description — still name the exact source record they were lifted from, so a ` +
-    `reader can walk any of them back to a contact card, a photo cluster or a calendar entry without the value itself ` +
-    `containing a reference.`,
+    `没有出现在其他地方。在所有${full(dup.totals.rows)}行和所有 ` +
+    ` ${full(dup.provenance_namespaces)}来源命名空间，这里不是：${full(dup.only_in_provenance)}  ` +
+    `引用存在于来源列中，但在任一方向上都不存在于对象列中。的 ` +
+    `列没有添加新的连接目标。它添加的是归因：${full(literal)}活行，其值为普通 ` +
+    `文字 — 名称、日期、句柄、描述 — 仍然命名它们所提取的确切源记录，因此 ` +
+    `读卡器可以将其中任何一个读回到名片、照片组或日历条目，而无需值本身 ` +
+    `包含参考。`,
     'warning'));
 
   /* ---- 11. the missing column ---- */
 
   root.appendChild(callout(
-    'What the row does not have',
-    `The whole row is ${listOf(dossier.derivation_columns)} — ${full(dossier.derivation_columns.length)} columns, and not ` +
-    `one of them records derivation. \`sources\` names which ingest handed the fact over, which is the closest thing to an ` +
-    `answer available, but an ingest is not a provenance: a face cluster arriving from Photos is already a machine ` +
-    `conclusion, and a name arriving from Contacts may have been typed by someone else entirely. No column on the row ` +
-    `records whether anyone confirmed it.`));
+    "排无什么",
+    `整行是${listOf(dossier.derivation_columns)}—${full(dossier.derivation_columns.length)}列，而不是 ` +
+    `其中之一记录了推导过程。摄取事实的“来源”名称，这是最接近的东西 ` +
+    `答案可用，但摄取并不是出处：从照片到达的人脸簇已经是一台机器 ` +
+    `结论，来自联系人的姓名可能完全是由其他人输入的。行上没有列 ` +
+    `记录是否有人确认。`));
 }

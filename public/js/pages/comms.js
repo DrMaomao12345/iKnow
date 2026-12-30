@@ -13,13 +13,13 @@ import {
 
 export const meta = {
   id: 'comms',
-  nav: 'Who you talked to',
-  group: 'What it recorded',
-  kicker: 'Communication metadata',
-  title: 'It keeps a log of who you talked to, when, and on which app — but not what was said',
-  blurb: 'No message text is stored in this file. Volume, direction and timing alone rank the people you '
-       + 'talk to most, show the hours you go quiet (which might be used to infer when you sleep), and show '
-       + 'which app you use with each person.',
+  nav: "你和谁说话",
+  group: "系统记录",
+  kicker: "通信元数据",
+  title: "它会记录您与谁交谈、何时以及在哪个应用程序上交谈 - 但不记录所说内容",
+  blurb: "该文件中未存储任何消息文本。仅凭数量、方向和时机就可以对你的人进行排名 "
+       + "与大多数人交谈，显示您安静的时间（这可能用于推断您何时睡觉），并显示 "
+       + "您与每个人一起使用的应用程序。",
 };
 
 /* ---------- small local helpers (formatting only, never data) ---------- */
@@ -59,7 +59,7 @@ export async function render(root) {
 
   if (!d.present) {
     root.appendChild(h('div', { class: 'empty' }, [
-      h('p', { text: 'The interaction store is not part of this bundle, so nothing on this page can be computed.' }),
+      h('p', { text: "交互存储不是此捆绑包的一部分，因此此页面上的任何内容都无法计算。" }),
       h('p', { class: 'mono muted', text: d.store }),
     ]));
     return;
@@ -79,17 +79,17 @@ export async function render(root) {
    * migrations of the store add; an older macOS's copy lacks them, and the
    * server sends null for a count it could not take rather than a zero. */
   const devices = t.devices;
-  const otherDevices = n => `${compact(n)} other device${n === 1 ? '' : 's'}`;
+  const otherDevices = n => ` ${compact(n)}其他器件${n === 1 ? '' : 's'} `;
   const streamsKnown = d.donation.streams !== null && d.donation.streams !== undefined;
 
   /* ---------- the one number ---------- */
 
   root.appendChild(hero({
     value: t.interactions,
-    label: 'interactions recorded over the rolling window, with no message text anywhere in the file',
-    detail: `${compact(t.days)} days · ${day(t.first_ts)} to ${day(t.last_ts)} · `
-          + `${compact(people.all)} counterparties · ${compact(d.groups.total)} group channels · `
-          + `${compact(t.apps)} apps · ${compact(t.links)} entity links`,
+    label: "交互记录在滚动窗口上，文件中任何位置都没有消息文本",
+    detail: ` ${compact(t.days)}天·${day(t.first_ts)}至${day(t.last_ts)}· `
+          + ` ${compact(people.all)}交易对手 ·${compact(d.groups.total)}集团渠道 · `
+          + ` ${compact(t.apps)}应用程序 ·${compact(t.links)}实体链接`,
   }));
 
   /* ---------- the tiles ---------- */
@@ -107,84 +107,84 @@ export async function render(root) {
     tone: 'warning',
   }));
   tiles.appendChild(statTile({
-    label: 'traffic in apps that are not Apple’s',
+    label: "流量",
     value: share(d.vendor.third_party, t.interactions),
-    sub: `${compact(d.vendor.third_party)} interactions across ${compact(d.vendor.third_party_apps)} third-party apps`,
+    sub: ` ${compact(d.vendor.third_party)}跨${compact(d.vendor.third_party_apps)}第三方应用程序的交互`,
   }));
   tiles.appendChild(statTile({
-    label: 'conversations reconstructable',
+    label: "对话可重构",
     value: d.threads.distinct,
     sub: `distinct thread keys over ${compact(d.threads.interactions)} interactions`,
   }));
   tiles.appendChild(statTile({
-    label: 'talk time on the voice log',
+    label: "通话时间",
     value: mins(d.calls.totals.minutes),
-    sub: `${compact(d.calls.totals.connected)} connected of ${compact(d.calls.totals.calls)} calls`,
+    sub: ` ${compact(d.calls.totals.connected)}连接的${compact(d.calls.totals.calls)}呼叫`,
   }));
   tiles.appendChild(statTile({
-    label: 'devices donating into this file',
-    value: devices === null || devices === undefined ? 'not recorded' : devices,
+    label: "设备捐赠到此文件",
+    value: devices === null || devices === undefined ? "未记录" : devices,
     sub: [
-      streamsKnown ? `${compact(d.donation.streams)} donation streams` : null,
-      devices === null || devices === undefined ? 'this macOS’s copy of the store has no device column'
-        : devices === 0 ? 'no row names a remote device'
-        : `${devices === 1 ? 'another device’s' : 'other devices’'} log, readable on this Mac`,
+      streamsKnown ? ` ${compact(d.donation.streams)}捐赠流` : null,
+      devices === null || devices === undefined ? "这个 macOS 商店的副本没有设备栏"
+        : devices === 0 ? "无行命名远程设备"
+        : ` ${devices === 1 ? "另一台设备的" : 'other devices’'}日志，在此 Mac 上可读`,
     ].filter(Boolean).join(' · '),
   }));
   if (quiet) {
     tiles.appendChild(statTile({
-      label: `traffic inside the quiet window (${clock(quiet.start)}–${clock(quiet.end)})`,
+      label: `交通（${clock(quiet.start)}–${clock(quiet.end)}）`,
       value: share(quiet.interactions, d.rhythm.total),
       sub: `${compact(quiet.interactions)} of ${compact(d.rhythm.total)} message and call events, ${tz.name}`,
     }));
   }
   tiles.appendChild(statTile({
-    label: 'group channels carrying traffic',
+    label: "集团频道承载流量",
     value: d.groups.total,
-    sub: `attached to ${compact(d.groups.traffic)} interactions (${share(d.groups.traffic, t.interactions)} of the log)`,
+    sub: `附加到${compact(d.groups.traffic)}交互（日志的${share(d.groups.traffic, t.interactions)}）`,
   }));
   root.appendChild(tiles);
 
   /* ================================================================== */
-  root.appendChild(sectionRule('What one row holds'));
+  root.appendChild(sectionRule("一排可容纳什么"));
 
   const keyRows = t.field_keys || [];
   const colList = (t.interaction_columns || []).join(' · ');
   root.appendChild(figure({
-    title: 'There is no column for what was said',
+    title: "所说的内容没有专栏",
     note:
-      `Every column on an interaction row: ${colList}. `
-    + `The only per-interaction payload is the ‘fields’ blob, and enumerating its keys `
-    + `finds ${keyRows.length} of them across the whole corpus — `
-    + `${compact(t.fields_empty)} rows carry nothing at all. `
+      `交互行上的每一列：${colList}。 `
+    + `唯一的每次交互有效负载是“字段”blob，并枚举其键 `
+    + `在整个语料库中找到了${keyRows.length}— `
+    + ` ${compact(t.fields_empty)}行根本不携带任何内容。 `
     + `The store does hold ${compact(t.message_entities)} Message entities, and `
-    + `${compact(t.message_entities_named)} of them carry a display name.`,
+    + ` ${compact(t.message_entities_named)}带有显示名称。`,
     chart: bars(keyRows.map(r => ({
       label: r.key,
       value: r.n,
-      meta: `rows carrying this key · ${full(r.distinct_values)} distinct values · `
-          + `longest ${compact(r.max_len)} chars`,
+      meta: `行携带此键 ·${full(r.distinct_values)}不同值 · `
+          + `最长${compact(r.max_len)}字符`,
     })), { labelW: 200 }),
     table: tableView(
-      ['field key', 'rows carrying it', 'distinct values', 'longest value (chars)'],
+      ["字段键", "行承载它", "独特的价值观", "最长值（字符）"],
       keyRows.map(r => [r.key, full(r.n), full(r.distinct_values), full(r.max_len)])),
   }));
 
   root.appendChild(figure({
-    title: 'What the log resolves each interaction to',
-    note: 'Counterparties arrive as typed entities, most of them carrying a resolved display name. '
+    title: "日志将每个交互解析为什么",
+    note: "交易对手以键入实体的形式到达，其中大多数带有已解析的显示名称。 "
         + 'A message body is never one of those types.',
     chart: bars(d.entity_types.map(r => ({
       label: r.type,
       value: r.n,
       meta: `${full(r.named)} of ${full(r.n)} carry a display name`,
     })), { labelW: 150 }),
-    table: tableView(['entity type', 'entities', 'with a display name'],
+    table: tableView(["实体型", 'entities', "带显示名称"],
       d.entity_types.map(r => [r.type, full(r.n), full(r.named)])),
   }));
 
   /* ================================================================== */
-  root.appendChild(sectionRule('Three columns read by measurement, not by enum'));
+  root.appendChild(sectionRule("通过测量读取三列，而不是通过枚举读取"));
 
   /* --- correction 1: direction --- */
   // INInteractionDirection numbers outgoing 1 and incoming 2. Nothing shows the
@@ -193,33 +193,33 @@ export async function render(root) {
     : IN === 1 && (OUT === 2 || OUT == null) ? 'reverse' : 'other';
   const dirSegments = d.direction.rows.map((r, i) => ({
     label: r.measured === 'neither'
-      ? 'neither (non-communication intents)'
+      ? "两者都不是（非通信意图）"
       : `${r.measured} (direction = ${r.value})`,
     value: r.n,
     color: SERIES(i),
   }));
   root.appendChild(figure({
     title: IN == null
-      ? 'No direction value carries a sender here, so incoming cannot be told apart'
-      : `Direction ${IN} is incoming here` + (
+      ? "这里没有方向值携带发送者，因此无法区分传入的内容"
+      : `方向${IN}传入这里` + (
         enumOrder === 'same' ? ', as INInteractionDirection numbers it'
-        : enumOrder === 'reverse' ? ' — the reverse of INInteractionDirection’s numbering'
+        : enumOrder === 'reverse' ? " — INInteractionDirection 编号的反转"
         : ', which is not INInteractionDirection’s numbering'),
     note:
-      `Measured, not assumed: an interaction can only carry a ‘sender’ parameter if it came in. `
+      `测量的，不是假设的：交互只能携带“发送者”参数（如果传入）。 `
     + `Direction ${IN} carries one on ${compact(inRow.with_sender)} of its ${compact(inRow.n)} rows, pointing at `
-    + `${compact(d.direction.distinct_senders)} distinct people; direction ${OUT} carries one on `
-    + `${compact(outRow.with_sender)} rows and instead names recipients on ${compact(outRow.with_recipient)}. `
-    + `So direction ${IN} is INCOMING and direction ${OUT} is OUTGOING`
+    + ` ${compact(d.direction.distinct_senders)}鲜明的人；方向${OUT}进行一上 `
+    + ` ${compact(outRow.with_sender)}行并改为在${compact(outRow.with_recipient)}上命名收件人。 `
+    + `所以方向${IN}是 INCOMING，方向${OUT}是 OUTGOING`
     + (enumOrder === 'same'
       ? `, as INInteractionDirection numbers them. `
       : `. INInteractionDirection numbers them differently, but nothing shows this column uses that `
-        + `enum, so it is only a comparison. `)
-    + `Every chart on this page is labelled from the measurement.`,
+        + `枚举，所以它只是一个比较。 `)
+    + `此页面上的每个图表均根据测量结果进行标记。`,
     chart: stackedBar(dirSegments),
     legend: legend(dirSegments.map(s => ({ label: s.label, color: s.color }))),
     table: tableView(
-      ['direction value', 'rows', 'rows carrying a sender', 'rows naming recipients', 'measured meaning', 'INInteractionDirection would say'],
+      ["方向值", 'rows', "排承载发送器", "行命名收件人", "测量含义", "INInteractionDirection 会说"],
       d.direction.rows.map(r => [
         full(r.value), full(r.n), full(r.with_sender), full(r.with_recipient),
         r.measured, r.enum_says])),
@@ -227,14 +227,14 @@ export async function render(root) {
 
   if (d.direction.neither_types.length) {
     root.appendChild(figure({
-      title: 'The third direction value is not communication at all',
-      note: `The ${compact(d.direction.neither_types.reduce((s, r) => s + r.n, 0))} rows at `
-          + `direction ${d.direction.neither.join(', ')} are device intents, not messages — they are excluded `
-          + `from every rhythm and reciprocity chart here. They are also the only part of the store that `
-          + `reveals what the owner asked a device to do rather than who they spoke to.`,
-      chart: bars(d.direction.neither_types.map(r => ({ label: r.type, value: r.n, meta: 'rows' })),
+      title: "第三方值根本不是通信",
+      note: `${compact(d.direction.neither_types.reduce((s, r) => s + r.n, 0))}行于 `
+          + `方向${d.direction.neither.join(', ')}是设备意图，而不是消息 - 它们被排除在外 `
+          + `来自这里的每个节奏和互惠图表。它们也是商店中唯一的部分 `
+          + `揭示了所有者要求设备执行的操作，而不是他们与谁交谈。`,
+      chart: bars(d.direction.neither_types.map(r => ({ label: r.type, value: r.n, meta: "行" })),
         { labelW: 210 }),
-      table: tableView(['intent type', 'rows'],
+      table: tableView(["意向型", 'rows'],
         d.direction.neither_types.map(r => [r.type, full(r.n)])),
     }));
   }
@@ -245,25 +245,25 @@ export async function render(root) {
   const connectedAt = statusRows.indexOf(connected);
   root.appendChild(figure({
     title: !connected
-      ? 'No call carries a duration here, so the connected status cannot be identified'
-      : `Call status ${connected.status} carries the minutes`
+      ? "这里没有呼叫携带时长，因此无法识别连接状态"
+      : `呼叫状态${connected.status}携带分钟数`
         + (connected.enum_says === 'success' ? ''
-          : ` — INIntentHandlingStatus would read it as “${connected.enum_says}”`),
+          : ` — INIntentHandlingStatus 将其读作“${connected.enum_says}”`),
     note: connected
-      ? `Ranking call statuses by the talk time their rows actually carry puts status `
+      ? `按呼叫状态的行实际携带的通话时间对呼叫状态进行排名 `
       + `${connected.status} on top: ${compact(connected.with_duration)} of its ${compact(connected.n)} rows have a `
-      + `non-zero duration, holding ${mins(connected.minutes)}.`
+      + `非零持续时间，持有${mins(connected.minutes)}。`
       + (connected.enum_says === 'success' ? ''
-        : ` Read as INIntentHandlingStatus, the connected calls would be filed as “${connected.enum_says}”; `
-        + `nothing shows the store uses that enum, so the minutes decide.`)
-      : 'No call rows carry a duration in this snapshot, so the connected status cannot be identified.',
+        : ` 读为 INIntentHandlingStatus，连接的呼叫将归档为“${connected.enum_says}”； `
+        + `没有任何内容表明商店使用该枚举，因此分钟决定。`)
+      : "该快照中没有呼叫行包含持续时间，因此无法识别连接状态。",
     chart: bars(statusRows.map(r => ({
       label: `${r.domain} · status ${r.status}`,
       value: r.n,
       meta: `${full(r.with_duration)} rows with a duration · ${fixed(r.minutes)} minutes held`,
     })), { labelW: 170, emphasis: connectedAt }),
     table: tableView(
-      ['domain', 'status', 'rows', 'rows with a duration', 'minutes held', 'rows with a message entity', 'measured meaning', 'INIntentHandlingStatus would say'],
+      ['domain', 'status', 'rows', "行", 'minutes held', "行", "测量含义", "INIntentHandlingStatus 会说"],
       d.handling.rows.map(r => [
         r.domain, full(r.status), full(r.n), full(r.with_duration), fixed(r.minutes),
         full(r.with_message_entity), r.measured, r.enum_says])),
@@ -271,33 +271,33 @@ export async function render(root) {
 
   /* --- correction 3: contentHash --- */
   root.appendChild(figure({
-    title: 'contentHash behaves as a thread key here, not a message hash',
+    title: "contentHash 在这里充当线程密钥，而不是消息哈希",
     note:
-      `${compact(d.threads.interactions)} interactions carry only ${compact(d.threads.distinct)} distinct hash values. `
-    + `${compact(d.threads.recurring)} of those values recur and the busiest one covers `
-    + `${compact(d.threads.busiest)} interactions on its own, so it cannot be a per-message digest. `
+      ` ${compact(d.threads.interactions)}交互仅携带${compact(d.threads.distinct)}不同的哈希值。 `
+    + ` ${compact(d.threads.recurring)}这些值重复出现，最繁忙的一个覆盖 `
+    + ` ${compact(d.threads.busiest)}自行交互，因此它不能是每条消息的摘要。 `
     + `Only ${compact(d.threads.multi_combo)} of the ${compact(d.threads.distinct)} values span more than one `
-    + `(app, domain, direction, participant set) combination, so here it behaves as a conversation key. `
-    + `Counting hashes as messages would undercount the corpus by `
+    + `（应用程序、域、方向、参与者集）组合，因此这里它充当对话密钥。 `
+    + `将哈希值计算为消息会低估语料库 `
     + `${share(d.threads.interactions - d.threads.distinct, d.threads.interactions)}.`,
     chart: bars(d.threads.buckets.map(r => ({
       label: r.bucket,
       value: r.interactions,
-      meta: `${full(r.threads)} threads carrying ${full(r.interactions)} interactions`,
+      meta: ` ${full(r.threads)}线程承载${full(r.interactions)}交互`,
     })), { labelW: 150 }),
-    table: tableView(['thread size', 'threads', 'interactions they carry'],
+    table: tableView(['thread size', 'threads', "交互"],
       d.threads.buckets.map(r => [r.bucket, full(r.threads), full(r.interactions)])),
   }));
 
   root.appendChild(figure({
     title: `The busiest conversations, by thread key alone (top ${caps.threads} of ${compact(d.threads.distinct)})`,
-    note: 'Built entirely from the thread key, the app and the timestamps — no participant list is needed to '
-        + 'see the shape of a conversation, how long it has run, and whether the owner leads or follows in it. '
-        + 'The key itself is a signed 64-bit integer and is shown truncated.',
+    note: "完全由线程密钥、应用程序和时间戳构建 - 不需要参与者列表 "
+        + "查看对话的形式、对话持续了多长时间以及对话所有者是主导还是跟随。 "
+        + "密钥本身是一个带符号的 64 位整数，并且显示为截断的。",
     chart: bars(d.threads.top.map(r => ({
       label: `${r.bundle} · ${r.domain || 'other'}`,
       value: r.n,
-      meta: `${full(r.incoming)} in · ${full(r.outgoing)} out · ${day(r.first_ts)} to ${day(r.last_ts)}`,
+      meta: ` ${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${day(r.first_ts)}至${day(r.last_ts)} `,
     })), { labelW: 220 }),
     table: tableView(
       ['thread key', 'app', 'domain', 'interactions', 'incoming', 'outgoing', 'first', 'last'],
@@ -308,14 +308,14 @@ export async function render(root) {
 
   /* --- the Siri finding --- */
   root.appendChild(figure({
-    title: `${share(d.donation.siri, d.donation.total)} of these interactions are flagged as donated by Siri`,
+    title: ` ${share(d.donation.siri, d.donation.total)}被标记为由 Siri 捐赠`,
     note:
       `Only ${compact(d.donation.siri)} of ${compact(d.donation.total)} interactions are flagged as donated by Siri `
-    + `(${share(d.donation.siri, d.donation.total)}), and they are `
-    + `${d.donation.types.map(x => x.type).join(', ')} rows rather than messages or calls. `
-    + `Everything else was handed over by the apps themselves, across `
-    + `${compact(d.donation.streams)} donation streams. The file is named for the assistant; the corpus belongs `
-    + `to the messengers.`,
+    + `(${share(d.donation.siri, d.donation.total)})，它们是 `
+    + ` ${d.donation.types.map(x => x.type).join(', ')}行而不是消息或呼叫。 `
+    + `其他一切都由应用程序本身移交 `
+    + ` ${compact(d.donation.streams)}捐款流。该文件以助手命名；语料库所属 `
+    + `给使者。`,
     chart: stackedBar([
       { label: 'donated by an app', value: d.donation.total - d.donation.siri, color: SERIES(0) },
       { label: 'donated by Siri', value: d.donation.siri, color: SERIES(1) },
@@ -324,7 +324,7 @@ export async function render(root) {
       { label: 'donated by an app', color: SERIES(0) },
       { label: 'donated by Siri', color: SERIES(1) },
     ]),
-    table: tableView(['source', 'interactions', 'share of the corpus'], [
+    table: tableView(['source', 'interactions', "语料库份额"], [
       ['donated by an app', full(d.donation.total - d.donation.siri),
         share(d.donation.total - d.donation.siri, d.donation.total)],
       ['donated by Siri', full(d.donation.siri), share(d.donation.siri, d.donation.total)],
@@ -332,22 +332,22 @@ export async function render(root) {
   }));
 
   /* ================================================================== */
-  root.appendChild(sectionRule('The shape of the year'));
+  root.appendChild(sectionRule("当年的造型"));
 
   const step = d.step;
   root.appendChild(figure({
     wide: true,
-    title: 'The monthly timeline, and the step in the middle of it',
+    title: "每月的时间线，以及中间的步骤",
     note: step
-      ? `The largest month-on-month jump in the series lands at ${step.month}: `
-      + `${compact(step.prev)} interactions in ${step.prev_month} become ${compact(step.value)}, a rise of `
+      ? `系列中最大的环比涨幅落在${step.month}： `
+      + ` ${compact(step.prev)}在${step.prev_month}中的相互作用变成${compact(step.value)}，上升 `
       + `${compact(step.delta)} (×${fixed(step.ratio)}). `
-      + `The next chart shows which apps were donating before and after.`
-      : 'The series is too short to identify a step.',
+      + `下一张图表显示了哪些应用程序在之前和之后进行了捐赠。`
+      : "该系列太短，无法识别步骤。",
     chart: columns(d.monthly.map(r => ({
       label: shortMonth(r.ts),
       value: r.n,
-      sub: `${r.month} · ${full(r.incoming)} in · ${full(r.outgoing)} out · ${full(r.apps)} apps`,
+      sub: ` ${r.month}·${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${full(r.apps)}应用程序`,
     })), { width: 880, height: 230 }),
     table: tableView(['month', 'interactions', 'incoming', 'outgoing', 'apps'],
       d.monthly.map(r => [r.month, full(r.n), full(r.incoming), full(r.outgoing), full(r.apps)])),
@@ -360,16 +360,16 @@ export async function render(root) {
     const estRatio = estBefore.established ? estAt.established / estBefore.established : null;
     root.appendChild(figure({
       wide: true,
-      title: 'The step looks like a capture onset, not a life event',
+      title: "这一步看起来像是捕获开始，而不是生活事件",
       note:
-        `${compact(step.onset_apps.length)} apps have no record at all before ${step.month}: ${onsetNames}. `
+        ` ${compact(step.onset_apps.length)}应用程序在${step.month}:${onsetNames}之前根本没有记录。 `
       + `They account for ${compact(step.onset_in_month)} of that month’s ${compact(step.value)} interactions `
-      + `(${share(step.onset_in_month, step.value)}). Over the same boundary the apps that were already donating `
-      + `went from ${compact(estBefore.established)} to ${compact(estAt.established)} interactions`
-      + (estRatio ? ` (×${fixed(estRatio)}, against ×${fixed(step.ratio)} for the series as a whole)` : '')
+      + `（${share(step.onset_in_month, step.value)}）。在同一边界上已经捐赠的应用程序 `
+      + `从${compact(estBefore.established)}交互变为${compact(estAt.established)}交互`
+      + (estRatio ? ` （×${fixed(estRatio)}，针对整个系列的×${fixed(step.ratio)}）` : '')
       + `. A step like this is easy to read as something that changed in the owner’s life. `
-      + `Measured, what changed is which apps were donating: the log widened, and the `
-      + `earlier months are an undercount rather than a quiet period.`,
+      + `测量后，改变的是哪些应用程序在捐赠：日志变宽了，并且 `
+      + `前几个月是低估期而不是平静期。`,
       chart: lines([
         {
           label: 'apps already donating before the step',
@@ -386,35 +386,35 @@ export async function render(root) {
         { label: 'apps already donating before the step', color: SERIES(0) },
         { label: 'apps whose record begins at the step', color: SERIES(1) },
       ], 'line'),
-      table: tableView(['month', 'from established apps', 'from apps that start at the step'],
+      table: tableView(['month', "从该步骤启动的应用程序中的", 'from apps that start at the step'],
         step.split.map(r => [r.month, full(r.established), full(r.onset)])),
     }));
   }
 
   root.appendChild(figure({
     wide: true,
-    title: 'Which apps the interactions came from',
+    title: "交互来自哪些应用程序",
     note:
-      `${compact(d.vendor.third_party)} of ${compact(t.interactions)} interactions `
-    + `(${share(d.vendor.third_party, t.interactions)}) happened in apps whose bundle id is not Apple’s. `
-    + `Each app’s first and last appearance is in the table.`,
+      ` ${compact(d.vendor.third_party)}${compact(t.interactions)}相互作用 `
+    + `(${share(d.vendor.third_party, t.interactions)}) 发生在捆绑 ID 不是 Apple 的应用程序中。 `
+    + `每个应用程序的第一次和最后一次出现都在表中。`,
     chart: bars(d.apps.map(r => ({
       label: r.bundle,
       value: r.n,
       color: r.apple ? SERIES(1) : SERIES(0),
-      meta: `${full(r.incoming)} in · ${full(r.outgoing)} out · ${day(r.first_ts)} to ${day(r.last_ts)}`,
+      meta: ` ${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${day(r.first_ts)}至${day(r.last_ts)} `,
     })), { labelW: 210, width: 880 }),
     legend: legend([
-      { label: 'third-party app', color: SERIES(0) },
-      { label: 'Apple app', color: SERIES(1) },
+      { label: "第三方应用程序", color: SERIES(0) },
+      { label: "苹果应用程序", color: SERIES(1) },
     ]),
-    table: tableView(['app bundle', 'interactions', 'incoming', 'outgoing', 'vendor', 'first seen', 'last seen'],
+    table: tableView(["应用程序包", 'interactions', 'incoming', 'outgoing', 'vendor', "第一次见到", "最后出现"],
       d.apps.map(r => [r.bundle, full(r.n), full(r.incoming), full(r.outgoing),
-        r.apple ? 'Apple' : 'third party', day(r.first_ts), day(r.last_ts)])),
+        r.apple ? 'Apple' : "第三方", day(r.first_ts), day(r.last_ts)])),
   }));
 
   /* ================================================================== */
-  root.appendChild(sectionRule('The daily rhythm'));
+  root.appendChild(sectionRule("日常节奏"));
 
   const dows = Array.from({ length: 7 }, (_, i) => dowLabel(i));
   const hours = Array.from({ length: 24 }, (_, i) => hourLabel(i));
@@ -423,47 +423,47 @@ export async function render(root) {
   }));
   root.appendChild(figure({
     wide: true,
-    title: 'Weekday against hour of day — when the log is busy, and when it is quiet',
+    title: "工作日与一天中的小时 — 日志何时繁忙，何时安静",
     note:
-      `${compact(d.rhythm.total)} message and call events, placed on a ${dows.length}×${hours.length} grid; `
-    + `${compact(d.rhythm.populated)} of ${compact(d.rhythm.possible)} cells are occupied. `
-    + `Hours are the host’s local clock (${tz.name}, ${tz.offset}), resolved per timestamp so daylight saving `
-    + `is handled rather than smeared. Non-communication intents are excluded.`,
-    chart: heatmap(heatCells, dows, hours, { width: 880, cellH: 26, labelW: 60, unit: 'interactions' }),
+      ` ${compact(d.rhythm.total)}消息和呼叫事件，放置在${dows.length}×${hours.length}网格上； `
+    + ` ​​${compact(d.rhythm.populated)}和${compact(d.rhythm.possible)}单元被占用。 `
+    + `小时是主机的本地时钟（${tz.name}、${tz.offset}），根据时间戳解析，因此夏令时 `
+    + `是经过处理而不是涂抹的。非沟通意图被排除在外。`,
+    chart: heatmap(heatCells, dows, hours, { width: 880, cellH: 26, labelW: 60, unit: "相互作用" }),
     table: tableView(['weekday', 'hour', 'interactions', 'incoming', 'outgoing'],
       d.rhythm.cells.map(c => [dowLabel(c.dow), clock(c.hour), full(c.n), full(c.incoming), full(c.outgoing)])),
   }));
 
   root.appendChild(figure({
     wide: true,
-    title: 'The hours the log goes quiet, by iKnow\'s heuristic',
+    title: "日志安静的时间，根据 iKnow 的启发式",
     note: quiet
-      ? `Hours carrying less than ${Math.round(caps.quiet_fraction * 100)}% of an even spread form one unbroken `
-      + `run of ${compact(quiet.length)} hours, ${clock(quiet.start)} to ${clock(quiet.end)} ${tz.name}. `
-      + `${compact(quiet.interactions)} of ${compact(d.rhythm.total)} events fall inside it `
-      + `(${share(quiet.interactions, d.rhythm.total)}). The window is derived from the distribution by iKnow, `
-      + `not by the store. The log does not say why these hours are quiet, but a run like this might be used `
-      + `to infer when you sleep.`
-      : 'No contiguous quiet run separates itself from the rest of the day in this snapshot.',
+      ? `小时数少于${Math.round(caps.quiet_fraction * 100)}均匀传播的百分比形成一个完整的 `
+      + `运行${compact(quiet.length)}小时，${clock(quiet.start)}到${clock(quiet.end)}${tz.name}。 `
+      + ` ${compact(quiet.interactions)}的${compact(d.rhythm.total)}事件落在里面 `
+      + `（${share(quiet.interactions, d.rhythm.total)}）。该窗口源自 iKnow 的分布， `
+      + `不是由商店提供。日志没有说明为什么这些时间很安静，但可能会使用这样的运行 `
+      + `来推断您何时睡觉。`
+      : "在这张快照中，没有连续的安静跑步与一天中的其他时间分开。",
     chart: columns(d.rhythm.hourly.map(r => ({
       label: hourLabel(r.hour),
       value: r.n,
-      sub: quiet && quiet.hours.includes(r.hour) ? 'inside the quiet window' : 'outside the quiet window',
+      sub: quiet && quiet.hours.includes(r.hour) ? "静窗内" : "安静的窗外",
     })), { width: 880, height: 200, labelEvery: 2 }),
-    table: tableView(['hour (' + tz.name + ')', 'interactions', 'inside the quiet window'],
+    table: tableView(['hour (' + tz.name + ')', 'interactions', "静窗内"],
       d.rhythm.hourly.map(r => [clock(r.hour), full(r.n),
         quiet && quiet.hours.includes(r.hour) ? 'yes' : 'no'])),
   }));
 
   /* ================================================================== */
-  root.appendChild(sectionRule('The people'));
+  root.appendChild(sectionRule("人民"));
 
   const volNote =
-    `Identities are grouped by display name, so one human who appears under more than one identity is counted `
+    `身份按显示名称分组，因此出现在多个身份下的一个人会被计算在内 `
     + `once; ${compact(people.all)} groups remain, ${compact(people.named)} of them named. `
     + (people.owner_rows_removed
-        ? `${compact(people.owner_rows_removed)} row(s) matching the graph owner were removed from the ranking. `
-        : 'No counterparty in this store resolves to the graph owner, so no self-row had to be removed. ');
+        ? ` ${compact(people.owner_rows_removed)}行已从排名中删除。 `
+        : "该商店中没有交易对手解析为图所有者，因此无需删除任何自行。 ");
 
   root.appendChild(figure({
     wide: true,
@@ -472,11 +472,11 @@ export async function render(root) {
     chart: bars(people.top.map(r => ({
       label: r.label,
       value: r.n,
-      meta: `${full(r.incoming)} in · ${full(r.outgoing)} out · ${full(r.apps)} apps · `
+      meta: ` ${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${full(r.apps)}应用程序 · `
           + `${day(r.first_ts)} to ${day(r.last_ts)}`,
     })), { labelW: 210, width: 880 }),
     table: tableView(
-      ['counterparty', 'interactions', 'incoming', 'outgoing', 'apps', 'calls', 'talk minutes', 'identities', 'first', 'last'],
+      ['counterparty', 'interactions', 'incoming', 'outgoing', 'apps', 'calls', "谈话记录", 'identities', 'first', 'last'],
       people.top.map(r => [r.label, full(r.n), full(r.incoming), full(r.outgoing), full(r.apps),
         full(r.calls), fixed(r.minutes), full(r.identities), day(r.first_ts), day(r.last_ts)])),
   }));
@@ -486,12 +486,12 @@ export async function render(root) {
     wide: true,
     title: `Who chases whom (top ${caps.reciprocity} of ${compact(people.real)} with real history)`,
     note:
-      `Share of each exchange the owner sent, sorted. Half is the balance point and the two colours split the `
-    + `list at it: above it are the relationships the owner drives, below it the ones that arrive unbidden — `
-    + `broadcast channels and bots sit at the bottom. `
-    + `${compact(chases)} of the ${compact(people.reciprocity.length)} shown lean outbound. `
-    + `Only counterparties with at least ${compact(people.real_threshold)} interactions (the median volume) are `
-    + `eligible, so a single stray ping cannot look like a one-sided relationship.`,
+      `所有者发送的每个交换的份额，已排序。一半是平衡点，两种颜色分开 `
+    + `列出了它：上面是所有者驱动的关系，下面是不请自来的关系 - `
+    + `广播频道和机器人位于底部。 `
+    + ` ${compact(chases)}的${compact(people.reciprocity.length)}所示为倾斜出站。 `
+    + `仅具有至少${compact(people.real_threshold)}交互作用（中位交易量）的交易对手 `
+    + `符合条件，因此单个杂散 ping 不可能看起来像是单方面的关系。`,
     chart: bars(people.reciprocity.map(r => ({
       label: r.label,
       value: Math.round(100 * r.out_share),
@@ -499,10 +499,10 @@ export async function render(root) {
       meta: `${full(r.outgoing)} sent · ${full(r.incoming)} received of ${full(r.n)}`,
     })), { labelW: 210, width: 880, unit: '%', valueFmt: v => String(v) }),
     legend: legend([
-      { label: 'the owner sends more than they receive', color: SERIES(0) },
-      { label: 'the counterparty sends more', color: SERIES(1) },
+      { label: "所有者发送的多于他们收到的", color: SERIES(0) },
+      { label: "对方发送更多", color: SERIES(1) },
     ]),
-    table: tableView(['counterparty', 'interactions', 'sent', 'received', 'share the owner sent'],
+    table: tableView(['counterparty', 'interactions', 'sent', 'received', "分享 楼主发的"],
       people.reciprocity.map(r => [r.label, full(r.n), full(r.outgoing), full(r.incoming),
         share(r.outgoing, r.n)])),
   }));
@@ -510,22 +510,22 @@ export async function render(root) {
   if (quiet && people.offhours.length) {
     root.appendChild(figure({
       wide: true,
-      title: `Who is contacted inside the quiet window `
-           + `(${compact(people.offhours.length)} of ${compact(people.real)} with real history`
+      title: `静窗内联系谁 `
+           + `（${compact(people.offhours.length)}的${compact(people.real)}具有真实历史`
            + `${people.offhours.length >= caps.offhours ? `, capped at ${caps.offhours}` : ''})`,
       note:
-        `Only ${compact(people.offhours.length)} counterparties are ever contacted between `
-      + `${clock(quiet.start)} and ${clock(quiet.end)} ${tz.name} at all — which is what makes the list `
-      + `interesting. The bar is the share of that relationship falling inside the hours the corpus itself `
+        `之间仅联系过${compact(people.offhours.length)}交易对手 `
+      + ` ${clock(quiet.start)}和${clock(quiet.end)}${tz.name}— 这就是上榜的原因 `
+      + `有趣。条形是该关系在语料库本身的时间内所占的比例 `
       + `marks as quiet. Off-hours contact is a proxy for intimacy or urgency that no stated relationship `
-      + `field in this bundle carries, and it is visible here without a word of content. `
-      + `Eligibility is the same median-volume floor of ${compact(people.real_threshold)} interactions.`,
+      + `字段，并且此处可见，没有任何内容。 `
+      + `资格与${compact(people.real_threshold)}互动的中位数下限相同。`,
       chart: bars(people.offhours.map(r => ({
         label: r.label,
         value: Math.round(100 * r.quiet_share),
-        meta: `${full(r.quiet_n)} of ${full(r.n)} interactions inside the quiet window`,
+        meta: ` ${full(r.quiet_n)}${full(r.n)}静窗内互动`,
       })), { labelW: 210, width: 880, unit: '%', valueFmt: v => String(v) }),
-      table: tableView(['counterparty', 'interactions', 'inside the quiet window', 'share'],
+      table: tableView(['counterparty', 'interactions', "静窗内", 'share'],
         people.offhours.map(r => [r.label, full(r.n), full(r.quiet_n), share(r.quiet_n, r.n)])),
     }));
   }
@@ -534,16 +534,16 @@ export async function render(root) {
     wide: true,
     title: `Gone quiet (top ${caps.dormant} of ${compact(people.real)} with real history)`,
     note:
-      `Days since the last recorded contact, measured against the last timestamp in the corpus `
-    + `(${day(t.last_ts)}) rather than against today, so these numbers do not drift. `
-    + `The log covers a limited window: a counterparty can look dormant because the relationship ended, or simply `
-    + `because their history aged out of the window. The chart cannot tell those apart.`,
+      `自上次记录联系以来的天数，根据语料库中的最后一个时间戳进行测量 `
+    + `（${day(t.last_ts)}）而不是今天，所以这些数字不会漂移。 `
+    + `日志覆盖的窗口有限：交易对手可能因为关系结束而看起来处于休眠状态，或者只是因为 `
+    + `因为他们的历史已经过时了。图表无法区分它们。`,
     chart: bars(people.dormant.map(r => ({
       label: r.label,
       value: r.days_silent,
-      meta: `${full(r.n)} interactions, last on ${day(r.last_ts)}`,
+      meta: ` ${full(r.n)}交互，最后在${day(r.last_ts)}上 `,
     })), { labelW: 210, width: 880, unit: ' d', valueFmt: v => String(v) }),
-    table: tableView(['counterparty', 'lifetime interactions', 'last contact', 'days silent'],
+    table: tableView(['counterparty', "终生交互", "最后联系", "天无声"],
       people.dormant.map(r => [r.label, full(r.n), day(r.last_ts), full(r.days_silent)])),
   }));
 
@@ -553,13 +553,13 @@ export async function render(root) {
   const ct = d.calls.totals;
   const callGrid = h('div', { class: 'grid' });
   callGrid.appendChild(figure({
-    title: 'Calls per month',
-    note: `${compact(ct.calls)} calls in the window, ${compact(ct.placed)} placed and ${compact(ct.received)} received. `
-        + `Direction here uses the measured meaning, not the enum.`,
+    title: "每月通话次数",
+    note: ` ${compact(ct.calls)}在窗口中呼叫，${compact(ct.placed)}已放置，${compact(ct.received)}已接收。 `
+        + `Direction 这里使用的是测量的含义，而不是枚举。`,
     chart: columns(d.calls.monthly.map(r => ({
       label: shortMonth(r.ts),
       value: r.calls,
-      sub: `${r.month} · ${full(r.placed)} placed · ${full(r.received)} received`,
+      sub: ` ${r.month}·${full(r.placed)}已放置 ·${full(r.received)}已收到`,
     })), { height: 200 }),
     table: tableView(['month', 'calls', 'placed', 'received', 'connected', 'minutes'],
       d.calls.monthly.map(r => [r.month, full(r.calls), full(r.placed), full(r.received),
@@ -567,15 +567,15 @@ export async function render(root) {
   }));
   callGrid.appendChild(figure({
     title: 'Talk time per month',
-    note: `${mins(ct.minutes)} of connected conversation in total, longest single call ${fixed(ct.longest)} minutes, `
-        + `mean connected call ${fixed(ct.avg_connected)} minutes. Unconnected attempts carry a zero duration and `
-        + `are excluded from the mean, or it collapses.`,
+    note: ` ${mins(ct.minutes)}，单次通话最长${fixed(ct.longest)}分钟， `
+        + `表示接通呼叫${fixed(ct.avg_connected)}分钟。未连接的尝试的持续时间为零，并且 `
+        + `被排除在平均值之外，否则就会崩溃。`,
     chart: columns(d.calls.monthly.map(r => ({
       label: shortMonth(r.ts),
       value: r.minutes,
-      sub: `${r.month} · ${full(r.connected)} connected calls`,
+      sub: ` ${r.month}·${full(r.connected)}已接通通话`,
     })), { height: 200 }),
-    table: tableView(['month', 'minutes', 'connected calls', 'calls'],
+    table: tableView(['month', 'minutes', "已接通通话", 'calls'],
       d.calls.monthly.map(r => [r.month, fixed(r.minutes), full(r.connected), full(r.calls)])),
   }));
   root.appendChild(callGrid);
@@ -583,16 +583,16 @@ export async function render(root) {
   root.appendChild(figure({
     title: 'Connection rate',
     note: `${compact(ct.connected)} of ${compact(ct.calls)} calls carry a non-zero duration `
-        + `(${share(ct.connected, ct.calls)}). The remainder were never answered — and an unanswered call is `
+        + `（${share(ct.connected, ct.calls)}）。其余的从未得到答复 - 并且未接听的电话是 `
         + `still a recorded attempt, with a counterparty, a timestamp and a direction attached.`,
-    chart: meter({ value: ct.connected, max: ct.calls, label: 'calls that actually connected' }),
+    chart: meter({ value: ct.connected, max: ct.calls, label: "呼叫" }),
     table: tableView(['measure', 'value'], [
       ['calls', full(ct.calls)],
       ['connected', full(ct.connected)],
-      ['never connected', full(ct.calls - ct.connected)],
-      ['total minutes', fixed(ct.minutes)],
-      ['mean connected call (minutes)', fixed(ct.avg_connected)],
-      ['longest call (minutes)', fixed(ct.longest)],
+      ["从未连接过", full(ct.calls - ct.connected)],
+      ["总分钟数", fixed(ct.minutes)],
+      ["表示已接通呼叫（分钟）", fixed(ct.avg_connected)],
+      ["最长通话（分钟）", fixed(ct.longest)],
     ]),
   }));
 
@@ -600,39 +600,39 @@ export async function render(root) {
 
   root.appendChild(figure({
     wide: true,
-    title: `Voice contacts, ranked by minutes (${compact(d.calls.partners.length)} people)`,
+    title: `语音联系人，按分钟排序（${compact(d.calls.partners.length)}人）`,
     note:
-      `A far shorter list than the messaging ranking: only ${compact(d.calls.partners.length)} of the `
-    + `${compact(people.all)} counterparties in the log are ever spoken to. `
+      `比消息排名短得多的列表：只有${compact(d.calls.partners.length)} `
+    + ` ${compact(people.all)}日志中的交易对手曾经有过交谈。 `
     + (topVoice
-        ? `The top line holds ${share(topVoice.minutes, ct.minutes)} of all talk time across `
+        ? `顶线保持${share(topVoice.minutes, ct.minutes)}的所有通话时间 `
         + `${compact(topVoice.calls)} calls. `
         : '')
-    + `${compact(d.calls.multiparty)} calls name more than one participant and are counted against each of them, `
-    + `so these rows sum to slightly more than the ${compact(d.calls.attributed)} calls behind them.`,
+    + ` ${compact(d.calls.multiparty)}呼叫多个参与者并计入每个参与者， `
+    + `因此这些行的总和略高于它们后面的${compact(d.calls.attributed)}调用。`,
     chart: bars(d.calls.partners.map(r => ({
       label: r.label,
       value: r.minutes,
-      meta: `${full(r.calls)} calls · ${full(r.calls_in)} received · ${full(r.calls_out)} placed`,
-    })), { labelW: 210, width: 880, emphasis: 0, unit: ' min', valueFmt: v => compact(Math.round(v)) }),
-    table: tableView(['counterparty', 'calls', 'received', 'placed', 'talk minutes', 'all interactions'],
+      meta: ` ${full(r.calls)}呼叫 ·${full(r.calls_in)}已接听 ·${full(r.calls_out)}已放置`,
+    })), { labelW: 210, width: 880, emphasis: 0, unit: " 最小值", valueFmt: v => compact(Math.round(v)) }),
+    table: tableView(['counterparty', 'calls', 'received', 'placed', "谈话记录", "所有互动"],
       d.calls.partners.map(r => [r.label, full(r.calls), full(r.calls_in), full(r.calls_out),
         fixed(r.minutes), full(r.n)])),
   }));
 
   /* ================================================================== */
-  root.appendChild(sectionRule('Group channels'));
+  root.appendChild(sectionRule("组通道"));
 
   root.appendChild(figure({
     wide: true,
     title: `Group channels by traffic (top ${caps.groups} of ${compact(d.groups.total)})`,
     note:
-      `${compact(d.groups.traffic)} interactions name a group channel `
-    + `(${share(d.groups.traffic, t.interactions)} of the log).`,
+      ` ${compact(d.groups.traffic)}交互命名群组通道 `
+    + `（日志的${share(d.groups.traffic, t.interactions)}）。`,
     chart: bars(d.groups.top.map(r => ({
       label: r.name,
       value: r.n,
-      meta: `${full(r.incoming)} in · ${full(r.outgoing)} out · ${full(r.apps)} apps · `
+      meta: ` ${full(r.incoming)}输入 ·${full(r.outgoing)}输出 ·${full(r.apps)}应用程序 · `
           + `${day(r.first_ts)} to ${day(r.last_ts)}`,
     })), { labelW: 230, width: 880 }),
     table: tableView(['channel', 'interactions', 'incoming', 'outgoing', 'apps', 'first', 'last'],
@@ -643,44 +643,44 @@ export async function render(root) {
   /* ---------- the callout ---------- */
 
   root.appendChild(callout({
-    title: 'The absence of content is not the protection it sounds like',
+    title: "缺乏内容并不是听起来的保护",
     body:
-      `Filtering this log to one app and one counterparty is a two-column query over `
-    + `${compact(t.interactions)} rows, and it returns the fact that a named person and the owner correspond `
-    + `privately, repeatedly, on a specific private messenger, with dates and a rhythm. For anyone whose `
-    + `associations are the sensitive thing — a source, a clinician, a lawyer, a recruiter — the existence of the `
-    + `correspondence is the secret, and this file discloses it in full without holding one word of it.`,
+      `将此日志过滤到一个应用程序和一个交易对手是一个两列查询 `
+    + ` ${compact(t.interactions)}行，它返回一个指定的人和所有者对应的事实 `
+    + `私下地、反复地、在特定的私人信使上，有日期和节奏。对于任何人 `
+    + `的存在 `
+    + `对应关系是秘密，这份文件一字不漏地完整披露了它。`,
   }));
 
   /* ---------- what the page cannot show ---------- */
 
   root.appendChild(figure({
-    title: 'What this page deliberately does not claim',
-    note: 'Publishing the limits beside the findings is what makes the findings credible.',
+    title: "本页故意不声明的内容",
+    note: "公布研究结果之外的限制才是使研究结果可信的原因。",
     chart: h('div', {}, [
       para('card-note',
         (devices === null || devices === undefined
-          ? `This macOS’s copy of the store has no remoteDeviceId column, so it cannot say which device donated `
-          + `any of its ${compact(t.interactions)} rows`
+          ? `这个 macOS 的商店副本没有 RemoteDeviceId 列，因此无法说出捐赠的是哪个设备 `
+          + `其${compact(t.interactions)}中的任何行`
           : devices === 0
-          ? `None of the ${compact(t.interactions)} rows names a remote device`
+          ? `${compact(t.interactions)}行均未命名远程设备`
           : t.device_rows === t.interactions
           ? `Every one of the ${compact(t.interactions)} rows was donated by ${otherDevices(devices)}`
           : `${compact(t.device_rows)} of the ${compact(t.interactions)} rows name one of `
           + `${otherDevices(devices)}, and the rest name none`)
-      + (streamsKnown ? ` across ${compact(d.donation.streams)} streams` : '')
+      + (streamsKnown ? ` 跨${compact(d.donation.streams)}流` : '')
       + `, and only ${compact(t.apps)} app bundles ever appear. Anything the `
-      + `owner does on another device, or in an app that never donates, is simply absent: this is the whole of `
+      + `所有者在另一台设备上或在从不捐赠的应用程序中所做的事情根本不存在：这是全部 `
       + `what the file saw, not the whole of their communication.`),
       para('card-note',
         `${compact(people.all - people.named)} of ${compact(people.all)} counterparty groups carry no display name `
-      + `and appear here as opaque identities; they are still fully rankable by volume and timing.`),
+      + `并在此处显示为不透明身份；它们仍然可以根据数量和时间进行完全排名。`),
       para('card-note',
-        `The window is rolling, not historical: ${day(t.first_ts)} to ${day(t.last_ts)}. A relationship that ended `
-      + `before it opened leaves no trace at all, so silence in this store is not evidence of silence in life.`),
+        `窗口是滚动的，而不是历史的：${day(t.first_ts)}到${day(t.last_ts)}。结束的关系 `
+      + `在开业之前没有留下任何痕迹，所以这家店里的沉默并不代表生活中的沉默。`),
       para('card-note',
-        `Hours are resolved in the host’s zone (${tz.name}, ${tz.offset}). Read on a machine in another zone, `
-      + `every clock statement on this page shifts with it — the underlying timestamps do not.`),
+        `时间在主机所在区域（${tz.name}、${tz.offset}）中解析。在另一个区域的机器上读取， `
+      + `此页面上的每个时钟语句都会随之移动 - 底层时间戳则不会。`),
     ]),
   }));
 }

@@ -39,13 +39,13 @@ function drawerShell() {
   });
   back.addEventListener('click', ev => { if (ev.target === back) closeDrawer(); });
 
-  const panel = h('aside', { role: 'dialog', 'aria-label': 'face cluster' });
+  const panel = h('aside', { role: 'dialog', 'aria-label': "人脸簇" });
   Object.assign(panel.style, {
     position: 'absolute', top: '0', right: '0', height: '100%',
     width: 'min(640px, 94vw)', overflowY: 'auto', padding: '20px 22px 48px',
     background: 'var(--surface-1)', borderLeft: '1px solid var(--border-strong)',
   });
-  const close = h('button', { class: 'ghost', type: 'button', text: 'close', onclick: closeDrawer });
+  const close = h('button', { class: 'ghost', type: 'button', text: "关闭", onclick: closeDrawer });
   close.style.float = 'right';
   panel.appendChild(close);
   const body = h('div');
@@ -115,17 +115,17 @@ function photoTile(ph) {
   const when = ph.date ? day(ph.date) : 'undated';
   const tile = h('div', {
     class: 'face-tile',
-    title: `${when} · ${full(ph.people)} ${ph.people === 1 ? 'person' : 'people'} in it · ${ph.kind}`,
+    title: ` ${when}·${full(ph.people)}${ph.people === 1 ? 'person' : 'people'}其中 ·${ph.kind} `,
   });
   if (ph.thumb) {
     const img = h('img', { src: thumbUrl(ph.asset), alt: '', loading: 'lazy' });
     img.addEventListener('error', () => {
       img.remove();
-      tile.appendChild(h('div', { class: 'face-tile-missing', text: 'the preview could not be read' }));
+      tile.appendChild(h('div', { class: 'face-tile-missing', text: "无法读取预览" }));
     });
     tile.appendChild(img);
   } else {
-    tile.appendChild(h('div', { class: 'face-tile-missing', text: 'no rendered preview on this Mac' }));
+    tile.appendChild(h('div', { class: 'face-tile-missing', text: "在这台 Mac 上没有渲染预览" }));
   }
   tile.appendChild(h('div', {
     class: 'face-tile-cap',
@@ -136,18 +136,18 @@ function photoTile(ph) {
 
 export async function openCluster(id) {
   const body = drawerShell();
-  body.appendChild(h('div', { class: 'loading', text: 'reading the photo library…' }));
+  body.appendChild(h('div', { class: 'loading', text: "正在阅读照片库……" }));
   let d;
   try {
     d = await api('faces/person', { id });
   } catch (err) {
     body.textContent = '';
-    body.appendChild(h('div', { class: 'error', text: `The cluster could not be read — ${String(err.message || err)}` }));
+    body.appendChild(h('div', { class: 'error', text: `无法读取簇 —${String(err.message || err)} ` }));
     return;
   }
   body.textContent = '';
   if (!d.found) {
-    body.appendChild(h('div', { class: 'error', text: d.reason || 'nothing here' }));
+    body.appendChild(h('div', { class: 'error', text: d.reason || "这里什么都没有" }));
     if (d.fix) body.appendChild(note(`To make it work: ${d.fix}.`));
     return;
   }
@@ -168,13 +168,13 @@ export async function openCluster(id) {
   body.appendChild(head);
 
   const tags = h('div', { class: 'viz-legend' });
-  tags.appendChild(d.name ? pill('named in Photos') : pill('unnamed in Photos'));
+  tags.appendChild(d.name ? pill("照片中未命名") : pill('unnamed in Photos'));
   if (g) {
-    tags.appendChild(pill(g.name ? `bound to a graph entity named ${g.name}` : 'bound to an unnamed graph entity'));
-    if (g.is_owner) tags.appendChild(pill('the device owner'));
-    for (const ns of g.namespaces || []) tags.appendChild(pill(`also resolves to ${ns}:`));
+    tags.appendChild(pill(g.name ? `绑定到名为${g.name}的图实体 ` : "绑定到未命名的图实体"));
+    if (g.is_owner) tags.appendChild(pill("设备所有者"));
+    for (const ns of g.namespaces || []) tags.appendChild(pill(`也解析为${ns}：`));
   } else {
-    tags.appendChild(pill('the graph never mentions this cluster'));
+    tags.appendChild(pill("该图从未提及该集群"));
   }
   tags.appendChild(pill(`${full(d.faces)} face${s(d.faces)}`));
   tags.appendChild(pill(`${full(d.assets)} photograph${s(d.assets)}`));
@@ -182,17 +182,17 @@ export async function openCluster(id) {
   body.appendChild(tags);
 
   body.appendChild(note(d.name
-    ? `Photos calls this person ${d.name}.`
+    ? `照片称此人为${d.name}。`
     : g && g.name
-      ? `Photos has no name for this cluster, but the graph binds it to a person entity named `
+      ? `Photos 没有该集群的名称，但该图将其绑定到名为的人员实体 `
         + `${g.name}` + (g.namespaces && g.namespaces.length
-                           ? ` that also resolves to ${g.namespaces.join(', ')}` : '') + '.'
+                           ? ` 也解析为${g.namespaces.join(', ')} ` : '') + '.'
       : g
         ? 'Photos holds no name for this face, and '
-          + 'the graph entity it is bound to carries none in the name fields iKnow reads. The photographs below are '
-          + 'what the store knows about them.'
-        : 'Photos holds no name for this face, and the graph has never referenced '
-          + 'this cluster. The photographs below are all the library holds about them.'));
+          + "图形实体在 iKnow 读取的名称字段中不包含任何内容。下面的照片是 "
+          + "商店对它们的了解。"
+        : "Photos 没有这张脸的名字，并且该图从未引用过 "
+          + "这个集群。下面的照片是图书馆保存的所有关于他们的照片。"));
 
   /* the photographs */
   const section = h('div');
@@ -203,13 +203,13 @@ export async function openCluster(id) {
   } else if (d.photos_total && d.photos_with_thumb < d.photos_total) {
     const missing = d.photos_total - d.photos_with_thumb;
     section.appendChild(note(`${full(missing)} of ${full(d.photos_total)} photograph${s(d.photos_total)} `
-      + `ha${missing === 1 ? 's' : 've'} no rendered preview on this Mac — Photos → Settings → iCloud → `
-      + 'Download Originals to this Mac renders them.'));
+      + `ha${missing === 1 ? 's' : 've'}在这台 Mac 上没有渲染预览 — 照片 → 设置 → iCloud → `
+      + "将原件下载到此 Mac 上进行渲染。"));
   }
   if (!d.photos.length) {
     section.appendChild(h('div', { class: 'empty', text: d.hidden_or_trashed
-      ? `every photograph of this face is hidden or in the trash (${full(d.hidden_or_trashed)})`
-      : 'no photograph carries this face' }));
+      ? `这张脸的每张照片都被隐藏或在垃圾箱中（${full(d.hidden_or_trashed)}）`
+      : "没有照片有这张脸" }));
   } else {
     const gridEl = h('div', { class: 'face-grid' });
     for (const ph of d.photos) gridEl.appendChild(photoTile(ph));
@@ -218,16 +218,16 @@ export async function openCluster(id) {
       section.appendChild(note(`Showing ${full(d.photos.length)} of ${full(d.photos_total)} — the most recent that have a rendered preview first; capped here.`));
     }
     if (d.hidden_or_trashed) {
-      section.appendChild(note(`${full(d.hidden_or_trashed)} more face${s(d.hidden_or_trashed)} `
-        + `sit${d.hidden_or_trashed === 1 ? 's' : ''} in hidden or trashed photographs and ${isAre(d.hidden_or_trashed)} not shown.`));
+      section.appendChild(note(` ${full(d.hidden_or_trashed)}多面${s(d.hidden_or_trashed)}  `
+        + `将${d.hidden_or_trashed === 1 ? 's' : ''}放在隐藏或废弃的照片中，而${isAre(d.hidden_or_trashed)}未显示。`));
     }
   }
   body.appendChild(section);
 
   /* who it appears with */
-  body.appendChild(h('h3', { text: `Appears with · ${full(d.partners_total)}` }));
+  body.appendChild(h('h3', { text: `与 ·${full(d.partners_total)}一起出现 ` }));
   if (!d.partners.length) {
-    body.appendChild(h('div', { class: 'empty', text: 'no other clustered face shares a photograph with this one' }));
+    body.appendChild(h('div', { class: 'empty', text: "没有其他聚集的面孔与这张照片共享" }));
   } else {
     for (const p of d.partners) {
       const rowEl = h('div', { class: 'face-partner' });
@@ -235,13 +235,13 @@ export async function openCluster(id) {
       const t = h('div', { class: 'face-partner-text' });
       t.appendChild(h('button', { class: 'ghost', type: 'button', text: p.name || `cluster ${p.prefix}`,
                                   onclick: () => openCluster(p.id) }));
-      t.appendChild(h('span', { class: 'muted', text: ` · ${full(p.shared)} shared photograph${s(p.shared)}`
-                                                     + (p.referenced ? ' · referenced by the graph' : '') }));
+      t.appendChild(h('span', { class: 'muted', text: ` ·${full(p.shared)}分享照片${s(p.shared)} `
+                                                     + (p.referenced ? " · 由图参考" : '') }));
       rowEl.appendChild(t);
       body.appendChild(rowEl);
     }
     if (d.partners_total > d.partners.length) {
-      body.appendChild(note(`Showing the ${full(d.partners.length)} heaviest of ${full(d.partners_total)} — capped here.`));
+      body.appendChild(note(`显示${full(d.partners.length)}最重的${full(d.partners_total)}— 此处为上限。`));
     }
   }
 }

@@ -26,10 +26,10 @@ import { h, figure, statTile, bars, heatmap, hero, meter, tableView,
 
 export const meta = {
   id: 'kinship',
-  nav: 'Kinship scorecard',
-  group: 'What it concluded',
-  kicker: 'Inferred relationships',
-  title: 'Your Mac scores the people it knows on how likely each one is to be family, and writes the scores down',
+  nav: "亲属记分卡",
+  group: "系统推断",
+  kicker: "推断关系",
+  title: "您的 Mac 对它认识的人进行评分，了解每个人成为家人的可能性，并将分数写下来",
   blurb: 'One table on this machine holds a score per relationship column for each person the device chose to score. By the model\'s shipped feature list, its inputs include things you declared (a relation or a shared address on a Contacts card, a favourite, an emergency contact, Family Sharing) and how often you message, call and appear in photos with each person. Nobody typed the scores themselves.',
 };
 
@@ -64,14 +64,14 @@ const dagger = (name, withdrawn) => (name && withdrawn ? name + ' †' : name);
 const person = p => dagger(p.name, p.name_withdrawn) || 'unnamed ' + p.id.slice(-4);
 const daggerNote = rows => (rows.some(r => r.name_withdrawn || (r.archived || []).length)
   ? ' † marks what the live graph no longer holds, a name or a check: it is read from the withdrawn '
-    + 'rows in expired_stable_graph, under the same entity id the scorecard scores, for people with no '
-    + 'live row left.'
+    + "行，在同一实体 id 下记分卡分数，对于没有 "
+    + "活排左。"
   : '');
 // How many candidates pass every check, counted rather than stated.
 const allPassLine = cv => {
   const n = cv.rows.filter(r => r.n === cv.checks.length).length;
-  return n === 0 ? 'No row carries all of them.'
-    : n === 1 ? 'One row carries all of them.' : `${n} rows carry all of them.`;
+  return n === 0 ? "没有一行可以承载所有这些。"
+    : n === 1 ? "​​ 一排可容纳所有这些。" : ` ${n}行包含所有这些。`;
 };
 // A check's cell: yes, with † when only the retraction archive still says so.
 const yesFrom = (v, row, key) => yes(v) + (v && (row.archived || []).includes(key) ? ' †' : '');
@@ -90,32 +90,32 @@ export async function render(root) {
 
   root.appendChild(hero({
     value: d.total,
-    label: 'people carry a relationship score in this one table',
-    detail: `${cols.length} score columns each · ${d.ranked} of them ranked on this page, `
-          + `with the device owner's own row excluded from every ordering`,
+    label: "人在这一表中携带关系分数",
+    detail: ` ${cols.length}得分栏各·${d.ranked}其中排名在此页面， `
+          + `，设备所有者自己的行从每次订购中排除`,
   }));
 
   root.appendChild(h('div', { class: 'grid grid-tight' }, [
     statTile({
-      label: `at or above iKnow’s 0.5 cut on ${d.head}`,
+      label: `等于或高于 iKnow 对${d.head}的 0.5 削减 `,
       value: headCut.ge_half,
       sub: `${pct(headCut.ge_half, d.ranked)} of ${d.ranked} ranked people`,
     }),
     statTile({
-      label: 'columns that never fired',
+      label: "立柱",
       value: d.empty_columns.length,
-      sub: d.empty_columns.join(' · ') + ' — zero on every row',
+      sub: d.empty_columns.join(' · ') + " — 每行为零",
       tone: 'warning',
     }),
     statTile({
-      label: 'specific relationship claims',
+      label: "具体关系主张",
       value: d.claims.length,
-      sub: `over ${d.claim_people.length} people, in ${d.claim_columns.length} named columns`,
+      sub: `超过${d.claim_people.length}人，在${d.claim_columns.length}命名栏`,
     }),
     statTile({
-      label: 'distinct values in the whole table',
+      label: "全表不同值",
       value: d.quantisation.distinct,
-      sub: `filling ${compact(d.quantisation.nonzero_cells)} non-zero cells of `
+      sub: `填充${compact(d.quantisation.nonzero_cells)}的非零单元格 `
          + `${compact(d.quantisation.cells)}`,
     }),
   ]));
@@ -144,29 +144,29 @@ export async function render(root) {
     const rows = [];
     if (!s) return { title: name, rows };
     if (s.empty) {
-      rows.push({ label: `never used — zero on all ${full(d.total)} rows`, value: '0' });
+      rows.push({ label: `从未使用过 — 所有${full(d.total)}行上为零`, value: '0' });
       return { title: name, rows };
     }
-    rows.push({ label: `people scored above zero, of ${full(d.total)}`, value: full(s.nonzero) });
-    rows.push({ label: 'highest score in this column', value: score(s.max) });
-    rows.push({ label: 'at or above iKnow’s 0.5 cut', value: full(s.ge_half) });
-    rows.push({ label: 'distinct non-zero values', value: full(s.distinct_nonzero) });
+    rows.push({ label: `人得分高于零，${full(d.total)} `, value: full(s.nonzero) });
+    rows.push({ label: "本栏最高分", value: score(s.max) });
+    rows.push({ label: "等于或高于 iKnow 的 0.5 切割", value: full(s.ge_half) });
+    rows.push({ label: "不同的非零值", value: full(s.distinct_nonzero) });
     return { title: name, rows };
   };
 
   root.appendChild(grid([figure({
     wide: true,
-    title: 'Every person, every column',
-    note: `Sorted by ${d.head}, the broadest head. Showing the top ${shown.length} of `
-        + `${d.ranked} ranked people — the table view lists all of them. Axis labels are `
+    title: "每个人，每个专栏",
+    note: `按${d.head}排序，最宽的头。显示顶部${shown.length} `
+        + ` ${d.ranked}对人员进行排名 - 表格视图列出了所有人员。轴标签是 `
         + `abbreviated: ${cols.map(c => `${short.get(c)} = ${c}`).join(', ')}. `
-        + `${d.empty_columns.length} of the ${cols.length} columns `
-        + `(${d.empty_columns.join(', ')}) run flat grey from top to bottom because they are `
-        + `zero on every row of the table — nobody was scored low there, the columns were never `
+        + ` ${d.empty_columns.length}${cols.length}立柱 `
+        + `(${d.empty_columns.join(', ')}) 从上到下呈扁平灰色，因为它们是 `
+        + `表格每一行都为零——没有人得分低，列从来没有 `
         + `used at all. ${d.coverage.named} of ${d.coverage.scored} people resolve to a name in `
-        + `the live graph`
+        + `实时图`
         + (d.coverage.named_withdrawn
-            ? ` and ${d.coverage.named_withdrawn} more to a name only the retraction archive holds`
+            ? ` 和${d.coverage.named_withdrawn}的名称仅在撤回存档中保留`
             : '')
         + `; the rest are scored anonymously and still ranked.${daggerNote(d.matrix)}`,
     chart: heatmap(cells, shown.map(rowLabel), cols.map(c => short.get(c)),
@@ -183,7 +183,7 @@ export async function render(root) {
       value: c.ge_half,
       max: d.ranked,
       label: `${c.column} — ${c.ge_half} of ${d.ranked} people reach 0.5 `
-           + `(highest score on this column: ${score(c.max)})`,
+           + `（本栏最高分：${score(c.max)}）`,
     }));
   }
 
@@ -195,24 +195,24 @@ export async function render(root) {
       : `${reaching} of the ${specific.length} columns that name a specific relationship reach 0.5 here.`;
   root.appendChild(grid([
     figure({
-      title: `People at or above iKnow’s 0.5 cut on ${d.head}`,
-      note: `The bands the scored people fall into. The 0.5 cut is iKnow’s; the store applies no cut `
-          + `of its own. Bands at or above it are highlighted, the rest greyed. The ranking excludes you.`,
+      title: `在${d.head}上达到或高于 iKnow 0.5 折扣的人 `,
+      note: `被得分的人所属的频段。 0.5 的切割是 iKnow 的；商店不适用任何折扣 `
+          + `自己的。位于其或上方的条带突出显示，其余部分呈灰色。排名将你排除在外。`,
       chart: bars(d.bands.map(b => ({
         label: b.band,
         value: b.n,
-        meta: 'people',
+        meta: "人",
         color: b.above_cut ? 'var(--series-1)' : 'var(--text-muted)',
-      })), { labelW: 130, rowH: 32, unit: ' people' }),
-      table: tableView(['band', 'people', 'share of ranked'],
+      })), { labelW: 130, rowH: 32, unit: " 人" }),
+      table: tableView(['band', 'people', "份额排名"],
         d.bands.map(b => [b.band, b.n, pct(b.n, d.ranked)])),
     }),
     figure({
-      title: 'Where iKnow’s 0.5 cut falls on every column that ever fired',
-      note: `One meter per live column, all against the same denominator: the ${d.ranked} ranked `
+      title: "iKnow 的 0.5 削减落在每一个曾经发射过的列上",
+      note: `每根活柱一米，全部针对相同的分母：${d.ranked}排名 `
           + `people. ${specificLine}`,
       chart: meters,
-      table: tableView(['column', 'people above zero', 'people at or above 0.5', 'highest score'],
+      table: tableView(['column', "零以上人", "人0.5以上", "最高分"],
         d.cuts.map(c => [c.column, c.nonzero, c.ge_half, score(c.max)])),
     }),
   ]));
@@ -223,27 +223,27 @@ export async function render(root) {
 
   root.appendChild(grid([figure({
     wide: true,
-    title: 'Relationship columns that score a person above zero',
-    note: `Every non-zero cell in a column that names a specific relationship: ${d.claims.length} `
-        + `claims over ${d.claim_people.length} people. The bar is not a confidence — it is how `
-        + `many relationship columns score that person above zero. ${multi} of the `
-        + `${d.claim_people.length} have more than one. `
+    title: "关系列将一个人的得分高于零",
+    note: `列中命名特定关系的每个非零单元格：${d.claims.length}  `
+        + `声称超过${d.claim_people.length}人。酒吧不是信心——而是如何 `
+        + `许多关系列对该人的评分都高于零。${multi}的 `
+        + ` ${d.claim_people.length}不止一个。 `
         + (d.rollup_labels.length
             ? `${d.rollup_labels.join(', ')} equal${d.rollup_labels.length === 1 ? 's' : ''} the sum `
-              + `of other columns on every row here. That is arithmetic measured on this Mac, not `
-              + `a statement about how the store computes them: with few people scored and few `
-              + `distinct score values, a sum can hold by coincidence. `
-              + `${d.rollup_labels.length === 1 ? 'It is' : 'They are'} flagged in the table and `
-              + `never dropped. `
+              + `。这是在这台 Mac 上测量的算术，而不是 `
+              + `关于商店如何计算它们的声明：很少有人得分，很少有人得分 `
+              + `分值不同，巧合即可相加。 `
+              + ` ${d.rollup_labels.length === 1 ? "是" : "他们是"}在表中标记为 `
+              + `从未掉落。 `
             : '')
-        + `The owner's own row is excluded.${daggerNote(d.claim_people)}`,
+        + `所有者自己的行被排除。${daggerNote(d.claim_people)} `,
     chart: bars(d.claim_people.map(p => ({
       label: person(p),
       value: p.n_labels,
-      meta: 'relationship columns above zero for this person',
-    })), { labelW: 210, rowH: 30, unit: ' labels', valueFmt: v => String(v) }),
-    table: tableView(['relationship', 'person', 'score', 'exact sum of other columns',
-                      'identical column(s)', 'reachable handle', 'photo face cluster'],
+      meta: "此人的关系列大于零",
+    })), { labelW: 210, rowH: 30, unit: " 标签", valueFmt: v => String(v) }),
+    table: tableView(['relationship', 'person', 'score', "其他列的精确总和",
+                      "相同的列", "可触及手柄", "照片人脸集群"],
       d.claims.map(c => [c.label, dagger(c.name, c.name_withdrawn) || 'unnamed', score(c.score), yes(c.rollup),
                          c.twins.join(', ') || '—', yesFrom(c.reachable, c, 'reachable'),
                          yesFrom(c.face, c, 'face')])),
@@ -254,34 +254,34 @@ export async function render(root) {
   const cv = d.convergence;
   const checkKeys = cv.checks.map(c => c.key);
   const twinLine = cv.twin && cv.twin.length
-    ? `Its values are identical, row for row, to the `
-      + `${cv.twin.join(' and ')} column${cv.twin.length > 1 ? 's' : ''} across all ${d.total} rows. `
+    ? `其值逐行相同，与 `
+      + ` ${cv.twin.join(' and ')}列${cv.twin.length > 1 ? 's' : ''}跨所有${d.total}行。 `
     : '';
 
   root.appendChild(grid([figure({
     wide: true,
     title: cv.focus
-      ? `The ${cv.focus} column, next to iKnow’s checks`
-      : 'The specific columns, next to iKnow’s checks',
+      ? `${cv.focus}列，位于 iKnow 支票旁边`
+      : "具体列，在 iKnow 的检查旁边",
     note: (cv.focus
-        ? `The ${cv.focus} column tops out at ${score(cv.focus_max)}, with ${cv.focus_nonzero} people `
-          + `at that one value. ${twinLine}`
+        ? `${cv.focus}栏目在${score(cv.focus_max)}处达到顶峰，人员为${cv.focus_nonzero} `
+          + `处于该值。${twinLine} `
         : '')
-      + `iKnow’s checks are a separate test. Each bar counts how many of the `
-      + `${cv.checks.length} checks that person passes: `
+      + `iKnow 的检查是单独的测试。每个条形都计算有多少个 `
+      + ` ${cv.checks.length}检查该人是否通过： `
       + `${cv.checks.map(c => c.label).join('; ')}. The group the store holds as an entity has `
-      + `${cv.group_size} members, the Family-Sharing circle is ${cv.circle_tokens} shared `
+      + ` ${cv.group_size}成员，Family-Sharing 圈子为${cv.circle_tokens}共享 `
       + `token${cv.circle_tokens === 1 ? '' : 's'}, `
-      + `and the contact ranking is drawn from the ${cv.volume_people} people whose handles resolve `
+      + `和联系人排名是从${cv.volume_people}的人中抽取的，其手柄解析 `
       + `into the communication log. ${allPassLine(cv)}${daggerNote(cv.rows)}`,
     chart: bars(cv.rows.map(r => ({
       label: person(r),
       value: r.n,
       meta: `of ${cv.checks.length} iKnow checks`
           + (r.n_archived ? `, ${r.n_archived} of them only in the retraction archive` : ''),
-    })), { labelW: 210, rowH: 32, emphasis: 0, unit: ' checks', valueFmt: v => String(v) }),
+    })), { labelW: 210, rowH: 32, emphasis: 0, unit: " 检查", valueFmt: v => String(v) }),
     table: tableView(
-      ['person', cv.focus ? `${cv.focus} score` : 'claim score', d.head, 'interactions',
+      ['person', cv.focus ? `${cv.focus} score` : "索赔分数", d.head, 'interactions',
        ...cv.checks.map(c => c.label)],
       cv.rows.map(r => [dagger(r.name, r.name_withdrawn) || 'unnamed', score(r.score), score(r.head),
                         compact(r.interactions), ...checkKeys.map(k => yesFrom(r.checks[k], r, k))])),
@@ -303,42 +303,42 @@ export async function render(root) {
 
   root.appendChild(grid([
     figure({
-      title: 'Are the broad heads sums of the columns beside them?',
-      note: `If the wide heads were rollups of the specific columns, each would equal a sum of them. `
-          + `Each decomposition is tested against every row; the meters show how often it fails. `
+      title: "旁边的列的宽头总和是多少？",
+      note: `如果宽头是特定列的汇总，则每个列将等于它们的总和。 `
+          + `每个分解都针对每一行进行测试；仪表显示故障的频率。 `
           + (d.structure.hypotheses.some(hy => hy.lhs_below_sum > 0)
-              ? `On some rows the head comes out lower than the parts it would contain, which no sum can do. `
+              ? `在某些行中，头部低于其包含的部分，这是任何求和都无法做到的。 `
               : '')
-          + `Where a decomposition fails, adding a head to its parts double-counts. Exact sums that do `
-          + `hold were found by searching every combination of up to three live columns; they are `
-          + `listed in the next panel.`,
+          + `当分解失败时，在其零件中添加一个头会重复计算。确切的总和 `
+          + `持有是通过搜索最多三个活动列的每个组合来找到的；他们是 `
+          + `列于下面板。`,
       chart: hypMeters,
-      table: tableView(['tested decomposition', 'rows tested', 'rows where it fails',
-                        'rows where the head is below the sum'],
+      table: tableView(["测试分解", "行已测试", "失败的行",
+                        "行的头部低于总和"],
         d.structure.hypotheses.map(hy =>
           [`${hy.lhs} = ${hy.terms.join(' + ')}`, hy.total, hy.violations, hy.lhs_below_sum])),
     }),
     figure({
-      title: 'What each column actually holds',
-      note: `Population per column over all ${d.total} rows. `
+      title: "每列实际容纳的内容",
+      note: `所有${d.total}行中每列的数量。 `
           + (d.empty_columns.length
-              ? `${d.empty_columns.join(', ')} draw no bar: no one on this Mac has a score there; `
-                + `the columns exist in the schema. `
+              ? ` ${d.empty_columns.join(', ')}没有画条：这台 Mac 上没有人有分数； `
+                + `列存在于架构中。 `
               : '')
-          + `The columns whose value vectors are identical row for row: `
+          + `其值向量逐行相同的列： `
           + (d.structure.identical.length
               ? d.structure.identical.map(k => k.join(' = ')).join('; ')
               : 'none') + `.`,
       chart: bars(d.columns.map(c => ({
         label: c.name,
         value: c.nonzero,
-        meta: c.empty ? 'never used on this device' : 'people scored above zero',
+        meta: c.empty ? "从未在此设备上使用过" : "人得分在零以上",
       })), {
         labelW: 150, rowH: 26,
-        valueFmt: v => (v === 0 ? 'never used' : compact(v) + ' people'),
+        valueFmt: v => (v === 0 ? "没用过" : compact(v) + ' people'),
       }),
-      table: tableView(['column', 'people above zero', 'at or above 0.5', 'highest',
-                        'distinct non-zero values', 'identical to', 'exact sum of'],
+      table: tableView(['column', "零以上人", "等于或高于 0.5", 'highest',
+                        "不同的非零值", "等同于", "的精确总和"],
         d.columns.map(c => {
           const klass = d.structure.identical.find(k => k.includes(c.name)) || [];
           const ident = d.structure.identities.filter(i => i.target === c.name);
@@ -355,18 +355,18 @@ export async function render(root) {
   const covered = ladder.reduce((s, r) => s + r.n, 0);
 
   root.appendChild(grid([figure({
-    title: `The scores take ${d.quantisation.distinct} distinct non-zero values`,
-    note: `Every non-zero cell in the table, grouped by its exact value. The top ${ladder.length} `
+    title: `分数取${d.quantisation.distinct}不同的非零值`,
+    note: `表中的每个非零单元格，按其精确值分组。顶部${ladder.length}  `
         + `values account for ${covered} of the ${d.quantisation.nonzero_cells} non-zero cells `
-        + `(${pct(covered, d.quantisation.nonzero_cells)}); the whole table uses only `
-        + `${d.quantisation.distinct} distinct non-zero values across `
-        + `${compact(d.quantisation.cells)} cells. A tall bar is one value repeated across many people, `
-        + `possibly what the classifier gives when it has little to go on. A value here should not be read `
-        + `as a percentage chance, and a low one not as a denial. Showing the `
-        + `top ${ladder.length}; the table lists every value.`,
-    chart: bars(ladder.map(r => ({ label: score(r.value), value: r.n, meta: 'cells at this value' })),
-      { labelW: 110, rowH: 26, unit: ' cells' }),
-    table: tableView(['value', 'cells', 'share of non-zero cells'],
+        + `（${pct(covered, d.quantisation.nonzero_cells)}）；整个表仅使用 `
+        + ` ${d.quantisation.distinct}不同的非零值 `
+        + ` ${compact(d.quantisation.cells)}电池。高条是许多人重复的一个价值观， `
+        + `可能是分类器在没有什么可继续进行的情况下给出的结果。不应读取此处的值 `
+        + `表示概率，较低的概率不表示拒绝。显示的是 `
+        + `顶部${ladder.length}；该表列出了每个值。`,
+    chart: bars(ladder.map(r => ({ label: score(r.value), value: r.n, meta: "细胞在此值" })),
+      { labelW: 110, rowH: 26, unit: " 细胞" }),
+    table: tableView(['value', 'cells', "非零单元格份额"],
       d.quantisation.ladder.map(r => [score(r.value), r.n, pct(r.n, d.quantisation.nonzero_cells)])),
   })]));
 
@@ -383,48 +383,48 @@ export async function render(root) {
 
     root.appendChild(grid([
       figure({
-        title: 'Which observed facts the tagger actually looked at',
-        note: `The feature store keeps one row per person per question the tagger asked, and the `
+        title: "标记者实际查看了哪些观察事实",
+        note: `特征存储为每个标记者提出的问题保留一行，并且 `
             + `answer is a binary property-list blob, decoded here at request time. A row means the `
-            + `question was ASKED about that person — nothing more. `
-            + `${d.coverage.evaluated} of the ${d.coverage.scored} scored people went through this `
-            + `pass at all, and the entire question set is ${d.evidence.length} items long: `
+            + `问题被问到了——仅此而已。 `
+            + ` ${d.coverage.evaluated}的${d.coverage.scored}得分人经历了这个 `
+            + `全部通过，整个问题集的长度为${d.evidence.length}项： `
             + `${d.evidence.map(e => e.fact).join(', ')}. The shipped model takes other inputs too, so `
             + `this list is not the whole basis for a score.`,
         chart: bars(d.evidence.map(e => ({
-          label: e.fact, value: e.evaluated, meta: 'people the question was asked about',
-        })), { labelW: 190, rowH: 28, unit: ' people' }),
-        table: tableView(['observed fact', 'people evaluated', 'came back true', 'came back false',
-                          'answer values'],
+          label: e.fact, value: e.evaluated, meta: "人",
+        })), { labelW: 190, rowH: 28, unit: " 人" }),
+        table: tableView(["观察到的事实", "人评价", "回归真", "假回来了",
+                          "答案值"],
           d.evidence.map(e => [e.fact, e.evaluated, e.true, e.false,
                                e.values.map(v => `${v.value} × ${v.n}`).join(', ')])),
       }),
       figure({
-        title: 'How many of the answers were yes',
-        note: `The same ledger counting only the answers that came back true. `
+        title: "有多少个答案是肯定的",
+        note: `相同的分类账只计算返回正确的答案。 `
             + (widest
-                ? `the widest gap is ${widest.fact}, asked about ${widest.evaluated} people and `
-                  + `true for ${widest.true}. `
+                ? `差距最宽的是${widest.fact}，问了${widest.evaluated}的人和 `
+                  + `适用于${widest.true}。 `
                 : '')
             + (evTrue > 0
-                ? `Counting rows instead of answers would count ${fixedRatio(evRows / evTrue)} times as many facts. `
-                : `None of the answers came back true. `)
-            + `Facts whose answer is a category rather than a yes/no carry an `
+                ? `计算行而不是答案将计算${fixedRatio(evRows / evTrue)}倍的事实。 `
+                : `没有一个答案是正确的。 `)
+            + `答案是类别而不是是/否的事实带有 `
             + `opaque knowledge-base identifier; they count as answered here and their values are `
             + `in the table above.`,
         chart: bars(d.evidence.filter(e => e.true > 0).sort((a, b) => b.true - a.true).map(e => ({
-          label: e.fact, value: e.true, meta: 'people the fact is true for',
-        })), { labelW: 190, rowH: 28, unit: ' people' }),
-        table: tableView(['observed fact', 'evaluated', 'true', 'true share'],
+          label: e.fact, value: e.true, meta: "人事实如此",
+        })), { labelW: 190, rowH: 28, unit: " 人" }),
+        table: tableView(["观察到的事实", 'evaluated', 'true', "真实分享"],
           d.evidence.map(e => [e.fact, e.evaluated, e.true, pct(e.true, e.evaluated)])),
       }),
     ]));
   } else {
     root.appendChild(grid([figure({
-      title: 'Which observed facts the tagger actually looked at',
-      note: 'The feature store holds nothing on this device, so the evidence behind the scores '
-          + 'cannot be reconstructed here. The scores themselves remain, unexplained.',
-      chart: h('div', { class: 'empty', text: 'no evidence rows captured in this snapshot' }),
+      title: "标记者实际查看了哪些观察事实",
+      note: "功能存储在此设备上没有任何内容，因此分数背后的证据 "
+          + "在这里无法重建。分数本身仍然无法解释。",
+      chart: h('div', { class: 'empty', text: "此快照中没有捕获任何证据行" }),
     })]));
   }
 
@@ -433,33 +433,33 @@ export async function render(root) {
   const prof = d.coverage.profiled || { people: 0, features: 0 };
 
   root.appendChild(grid([figure({
-    title: 'How deep the modelling actually goes',
-    note: `Three populations out of the same machinery. Everyone gets a score. A subset gets the `
-        + `discrete-fact pass. A smaller group gets the full behavioural profile — `
+    title: "建模实际有多深",
+    note: `同一台机器上的三个人口。每个人都会得到一个分数。子集得到 `
+        + `离散事实传递。一小群人获得完整的行为概况—— `
         + `${prof.features} features per person. `
-        + `${d.coverage.expired_only} of the scored rows point at entities that no longer exist in `
-        + `the live graph: the score is still there, the entity is not.`,
+        + ` ${d.coverage.expired_only}指向不再存在的实体 `
+        + `实时图：分数还在，实体不在。`,
     chart: bars([
-      { label: 'carry a relationship score', value: d.coverage.scored, meta: 'people' },
-      { label: 'resolve to a live graph entity', value: d.coverage.in_graph, meta: 'people' },
-      { label: 'resolve to a name in the live graph', value: d.coverage.named, meta: 'people' },
+      { label: "带有关系分数", value: d.coverage.scored, meta: "人" },
+      { label: "解析为实时图形实体", value: d.coverage.in_graph, meta: "人" },
+      { label: "解析为实时图表中的名称", value: d.coverage.named, meta: "人" },
       ...(d.coverage.named_withdrawn
-        ? [{ label: 'named only in the retraction archive', value: d.coverage.named_withdrawn, meta: 'people' }]
+        ? [{ label: "仅在撤回档案中命名", value: d.coverage.named_withdrawn, meta: "人" }]
         : []),
-      { label: 'went through the fact pass', value: d.coverage.evaluated, meta: 'people' },
-      { label: 'have the full behavioural profile', value: prof.people, meta: 'people' },
-    ], { labelW: 230, rowH: 30, unit: ' people' }),
-    table: tableView(['population', 'people', 'share of scored'], [
-      ['carry a relationship score', d.coverage.scored, pct(d.coverage.scored, d.coverage.scored)],
-      ['resolve to a live graph entity', d.coverage.in_graph, pct(d.coverage.in_graph, d.coverage.scored)],
-      ['exist only among retracted facts', d.coverage.expired_only, pct(d.coverage.expired_only, d.coverage.scored)],
-      ['resolve to a name in the live graph', d.coverage.named, pct(d.coverage.named, d.coverage.scored)],
+      { label: "通过事实通行证", value: d.coverage.evaluated, meta: "人" },
+      { label: "具有完整的行为特征", value: prof.people, meta: "人" },
+    ], { labelW: 230, rowH: 30, unit: " 人" }),
+    table: tableView(['population', 'people', "得分份额"], [
+      ["带有关系分数", d.coverage.scored, pct(d.coverage.scored, d.coverage.scored)],
+      ["解析为实时图形实体", d.coverage.in_graph, pct(d.coverage.in_graph, d.coverage.scored)],
+      ["仅存在于撤回的事实中", d.coverage.expired_only, pct(d.coverage.expired_only, d.coverage.scored)],
+      ["解析为实时图表中的名称", d.coverage.named, pct(d.coverage.named, d.coverage.scored)],
       ...(d.coverage.named_withdrawn
-        ? [['named only in the retraction archive', d.coverage.named_withdrawn,
+        ? [["仅在撤回档案中命名", d.coverage.named_withdrawn,
             pct(d.coverage.named_withdrawn, d.coverage.scored)]]
         : []),
-      ['went through the discrete-fact pass', d.coverage.evaluated, pct(d.coverage.evaluated, d.coverage.scored)],
-      [`have all ${prof.features} behavioural features`, prof.people, pct(prof.people, d.coverage.scored)],
+      ["经历了离散事实传递", d.coverage.evaluated, pct(d.coverage.evaluated, d.coverage.scored)],
+      [`具有所有${prof.features}行为特征`, prof.people, pct(prof.people, d.coverage.scored)],
     ]),
   })]));
 }

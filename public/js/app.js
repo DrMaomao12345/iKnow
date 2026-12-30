@@ -37,7 +37,7 @@ import * as exposure from './pages/exposure.js';
 const PAGES = [home, kinship, faces, certainty, social, comms, calendar,
                identity, retractions, overview, device, exposure];
 
-const GROUPS = ['Start here', 'What it concluded', 'What it recorded', 'The machinery'];
+const GROUPS = ["从这里开始", "系统推断", "系统记录", "工作原理"];
 
 /* ---------- redaction ---------- */
 
@@ -103,7 +103,7 @@ function load(url) {
     try {
       body = await res.json();
     } catch {
-      throw new Error(`${res.status} — the server did not return JSON`);
+      throw new Error(` ${res.status}— 服务器未返回 JSON`);
     }
     if (!res.ok || body.error) {
       const err = new Error(body.detail ? `${body.error}: ${body.detail}` : (body.error || `HTTP ${res.status}`));
@@ -143,33 +143,33 @@ function drawGaps({ slot, items }) {
   const missing = all.filter(g => g.kind !== 'redact');
   const notes = [];
   if (missing.length) {
-    notes.push('iKnow could not read everything this page draws on. Whatever depends on the lines below '
-             + 'is shown empty or as zero, and that is not a measurement.');
+    notes.push("iKnow 无法读取此页面上的所有内容。取决于下面几行 "
+             + "显示为空或为零，这不是测量值。");
   }
   if (kinds.has('query')) {
-    notes.push('Apple adds and renames columns between macOS releases, so a store on this Mac can have a '
-             + 'different shape from the one iKnow was written against.');
+    notes.push("Apple 在 macOS 版本之间添加并重命名了列，因此该 Mac 上的商店可以拥有 "
+             + "的形状与 iKnow 所针对的形状不同。");
   }
   if (kinds.has('denied')) {
-    notes.push('A store macOS would not open usually means the terminal running server.py lacks Full Disk Access.');
+    notes.push("macOS 无法打开商店通常意味着运行 server.py 的终端缺乏完整磁盘访问权限。");
   }
   if (kinds.has('redact')) {
-    notes.push('With “Redact for sharing” on, what the sources below hold is not replaced on this page.');
+    notes.push("启用“编辑共享”后，本页面上不会替换以下来源的内容。");
   }
   const box = h('div', { class: 'callout callout-warning data-gaps', role: 'status' }, [
     h('div', { class: 'callout-icon', text: '!' }),
     h('div', {}, [
-      h('h4', { text: missing.length ? 'Some of this page may be missing' : 'Redaction may be incomplete' }),
+      h('h4', { text: missing.length ? "本页部分内容可能缺失" : "编辑可能不完整" }),
       ...notes.map(t => h('p', { text: t })),
       h('ul', {}, all.map(g => h('li', {}, [
         h('span', { class: 'mono', text: g.store }),
         h('span', { text: ` — ${g.detail}` }),
       ]))),
       h('p', {}, [
-        h('span', { text: 'If this looks wrong, ' }),
+        h('span', { text: "如果这看起来不对， " }),
         h('a', { href: 'https://github.com/8rank/iKnow/issues', target: '_blank', rel: 'noopener noreferrer',
-                 text: 'open an issue on GitHub' }),
-        h('span', { text: ' with these lines and your macOS version.' }),
+                 text: "在 GitHub 上打开一个问题" }),
+        h('span', { text: " 包含这些行和您的 macOS 版本。" }),
       ]),
     ]),
   ]);
@@ -197,12 +197,12 @@ function buildNav() {
   }
   nav.appendChild(h('div', { class: 'sidebar-foot' }, [
     h('a', { href: 'https://8rank.ai', target: '_blank', rel: 'noopener noreferrer' },
-      [h('span', { text: 'from ' }), h('span', { class: 'the', text: 'the ' }), h('span', { text: 'Eighth Rank' })]),
+      [h('span', { text: "来自 " }), h('span', { class: 'the', text: " " }), h('span', { text: "Eighth Rank" })]),
     h('div', { class: 'sidebar-foot-line' }, [
-      h('span', { text: 'iKnow is fully LLM-generated and may not be 100% accurate. If something should '
-                      + 'be updated, ' }),
+      h('span', { text: "iKnow 完全由 LLM 生成，可能不是 100% 准确。如果某事应该 "
+                      + "更新， " }),
       h('a', { href: 'https://github.com/8rank/iKnow/issues', target: '_blank', rel: 'noopener noreferrer',
-               text: 'open an issue on GitHub' }),
+               text: "在 GitHub 上打开一个问题" }),
       h('span', { text: '.' }),
     ]),
   ]));
@@ -216,10 +216,10 @@ function buildNav() {
     }, [
       h('span', { class: 'redact-track', 'aria-hidden': 'true' }, [h('span', { class: 'redact-knob' })]),
       h('span', { class: 'redact-text' }, [
-        h('span', { class: 'redact-label', text: 'Redact for sharing' }),
+        h('span', { class: 'redact-label', text: "分享时隐藏个人信息" }),
         h('span', { class: 'redact-sub', text:
-          'Names, phone numbers and addresses become stand-ins; photographs are blurred. '
-          + 'Every count and link stays as it is.' }),
+          "姓名、电话号码和地址成为替身；照片模糊。 "
+          + "每个计数和链接都保持原样。" }),
       ]),
     ]),
   ]));
@@ -263,7 +263,7 @@ async function route() {
   ledger = { slot, items: new Map() };
 
   const body = h('div');
-  body.appendChild(h('div', { class: 'loading', text: 'reading the store…' }));
+  body.appendChild(h('div', { class: 'loading', text: "正在读取数据库…" }));
   view.appendChild(body);
   scrollTo(0, 0);
 
@@ -276,7 +276,7 @@ async function route() {
     if (mine !== token) return;
     console.error(err);
     const box = h('div', { class: 'error' });
-    box.appendChild(h('strong', { text: 'This page could not be built. ' }));
+    box.appendChild(h('strong', { text: "无法加载此页面。 " }));
     box.appendChild(h('span', { text: String(err.message || err) }));
     body.replaceWith(box);
   }
@@ -296,9 +296,9 @@ async function boot() {
     const parts = [];
     if (o.captured) parts.push(o.captured);
     if (o.triples) parts.push(`${o.triples.toLocaleString('en-US')} facts`);
-    sub.textContent = parts.join(' · ') || 'local store';
+    sub.textContent = parts.join(' · ') || "本地数据库";
   } catch {
-    document.getElementById('brand-sub').textContent = 'store unavailable';
+    document.getElementById('brand-sub').textContent = "数据库不可用";
   }
 }
 

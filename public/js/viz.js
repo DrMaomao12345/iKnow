@@ -177,7 +177,7 @@ export function figure({ title, note, chart, table, wide, legend: leg }) {
   if (title) head.appendChild(h('h3', { text: title }));
   if (table) {
     const btn = h('button', {
-      class: 'ghost', type: 'button', text: 'table', 'aria-expanded': 'false',
+      class: 'ghost', type: 'button', text: "工作台", 'aria-expanded': 'false',
       onclick: () => {
         const open = table.classList.toggle('on');
         btn.setAttribute('aria-expanded', String(open));
@@ -240,7 +240,7 @@ export function meter({ value, max, label, tone = 'seq' }) {
   const frac = max ? Math.max(0, Math.min(1, value / max)) : 0;
   const box = h('div', { class: 'meter' });
   if (label) box.appendChild(h('div', { class: 'meter-label', text: label }));
-  const track = h('div', { class: 'meter-track meter-' + tone });
+  const track = h('div', { class: "米表-轨道米表-" + tone });
   const fill = h('div', { class: 'meter-fill' });
   fill.style.width = (frac * 100).toFixed(1) + '%';
   track.appendChild(fill);

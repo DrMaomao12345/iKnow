@@ -45,9 +45,9 @@ const COLOUR = {
   back: 'var(--text-muted)',
 };
 const ROLE_WORD = {
-  gone: 'gone from the live graph',
-  touched: 'live, at the end of a withdrawn link',
-  back: 'the rest of the live graph',
+  gone: "从实时图表中消失",
+  touched: "直播，在撤回链接的末尾",
+  back: "现场图的其余部分",
 };
 const LINK_COLOUR = {
   gone: 'var(--status-critical)',
@@ -146,10 +146,10 @@ export function withdrawnGraph(wd, social, socialWhy) {
   };
 
   if (!wd.links.length) {
-    title.textContent = 'No withdrawn row was a link';
+    title.textContent = "无撤回行是链接";
     box.appendChild(h('div', { class: 'empty', text:
-      `The archive holds ${plural(c.rows, 'withdrawn row', 'withdrawn rows')} and none of them was a link `
-      + 'between two entities that the live graph no longer holds, so there is nothing to draw over it.' }));
+      `存档包含${plural(c.rows, "撤排", "撤回行")}并且它们都不是链接 `
+      + "位于实时图形不再包含的两个实体之间，因此没有任何内容可以在其上绘制。" }));
     return handle;
   }
 
@@ -157,17 +157,17 @@ export function withdrawnGraph(wd, social, socialWhy) {
   const edgeRows = num(c.link_rows) + num(c.binding_rows);
 
   title.textContent = social
-    ? `${plural(c.links, 'link', 'links')} the graph withdrew, over ${full(M.back.length)} live ones`
+    ? ` ${plural(c.links, 'link', 'links')}图退了，超过了${full(M.back.length)}直播的`
     : `${plural(c.links, 'link', 'links')} the graph withdrew`;
   box.appendChild(note(
     `${full(edgeRows)} of the archive's ${full(c.rows)} rows were links, merged here into ${full(c.links)} lines, `
     + `one per pair of entities, and ${full(c.facet_rows)} more qualified those links. ${full(c.gone_nodes)} of the `
-    + `${full(c.nodes)} entities they join have no row left anywhere in the live graph. The other `
+    + ` ${full(c.nodes)}实体在实时图表中的任何位置都没有留下任何行。另一个 `
     + `${full(c.attribute_rows)} rows were attributes (titles, times, descriptions, handles) and are listed on the `
-    + 'node they sat on. Click a node to read it.'));
+    + "节点。单击一个节点即可读取它。"));
   if (!social) {
-    box.appendChild(note(`The live graph could not be read${socialWhy ? ' — ' + socialWhy : ''}, so the `
-      + 'withdrawn links are drawn on their own.'));
+    box.appendChild(note(`无法读取实时图表${socialWhy ? ' — ' + socialWhy : ''}，因此 `
+      + "撤回链接是自己画的。"));
   }
 
   const nodeKey = legend(ROLES.filter(r => M.counts[r]).map(r => ({
@@ -175,9 +175,9 @@ export function withdrawnGraph(wd, social, socialWhy) {
   })), 'rect');
   if (nodeKey) box.appendChild(nodeKey);
   const linkKey = legend([
-    { n: c.gone_links, label: 'withdrawn with an entity that is gone', color: LINK_COLOUR.gone },
-    { n: c.cut_links, label: 'withdrawn between two live entities, dashed', color: LINK_COLOUR.cut },
-    { n: M.back.length, label: 'live', color: LINK_COLOUR.back },
+    { n: c.gone_links, label: "因实体消失而被撤回", color: LINK_COLOUR.gone },
+    { n: c.cut_links, label: "在两个活动实体之间撤回，虚线", color: LINK_COLOUR.cut },
+    { n: M.back.length, label: "现场", color: LINK_COLOUR.back },
   ].filter(x => num(x.n)).map(x => ({ label: `${x.label} · ${full(x.n)}`, color: x.color })), 'line');
   if (linkKey) box.appendChild(linkKey);
 
@@ -213,33 +213,33 @@ export function withdrawnGraph(wd, social, socialWhy) {
   function show(node) {
     panel.textContent = '';
     if (!node) {
-      panel.appendChild(h('div', { class: 'card-note', text: 'How to read this' }));
+      panel.appendChild(h('div', { class: 'card-note', text: "如何阅读此内容" }));
       panel.appendChild(keyList([
-        ['grey', 'the live graph'],
-        ['red node', 'an entity with no row left in the live graph'],
-        ['dark node', 'a live entity at the end of a withdrawn link'],
-        ['red line', 'withdrawn together with an entity that is gone'],
-        ['orange dashed line', 'withdrawn between two entities that both still exist'],
-        ['node size', 'rows in the store naming it'],
+        ['grey', "实时图"],
+        ["红色节点", "实时图表中没有剩余行的实体"],
+        ["暗节点", "已撤回链接末尾的活动实体"],
+        ["红线", "与消失的实体一起撤回"],
+        ["橙色虚线", "在仍然存在的两个实体之间撤回"],
+        ["节点尺寸", "商店中的行命名它"],
       ]));
 
-      panel.appendChild(h('div', { class: 'card-note', text: `What the archive holds · ${full(c.rows)} rows` }));
-      panel.appendChild(kv('a link to another entity', full(c.link_rows)));
-      panel.appendChild(kv('a facet of one of those links', full(c.facet_rows)));
-      panel.appendChild(kv('a binding to a calendar record', full(c.binding_rows)));
-      panel.appendChild(kv('an attribute of one entity', full(c.attribute_rows)));
-      panel.appendChild(kv('re-asserted identically, not drawn', full(c.reasserted_rows)));
-      if (num(c.still_linked_rows)) panel.appendChild(kv('link still live under another row', full(c.still_linked_rows)));
-      if (num(c.unresolved_rows)) panel.appendChild(kv('binding to a record no entity carries', full(c.unresolved_rows)));
-      panel.appendChild(note('Keyboard: Tab walks the nodes in size order, Enter selects, Escape clears, '
-        + 'arrows pan, + and − zoom, 0\u00a0re-fits, f\u00a0fills the window.'));
+      panel.appendChild(h('div', { class: 'card-note', text: `存档内容 ·${full(c.rows)}行` }));
+      panel.appendChild(kv("到另一个实体的链接", full(c.link_rows)));
+      panel.appendChild(kv("这些链接之一的一个方面", full(c.facet_rows)));
+      panel.appendChild(kv("与日历记录的绑定", full(c.binding_rows)));
+      panel.appendChild(kv("一个实体的属性", full(c.attribute_rows)));
+      panel.appendChild(kv("重新断言相同，未绘制", full(c.reasserted_rows)));
+      if (num(c.still_linked_rows)) panel.appendChild(kv("链接仍然存在于另一行下", full(c.still_linked_rows)));
+      if (num(c.unresolved_rows)) panel.appendChild(kv("绑定到没有实体携带的记录", full(c.unresolved_rows)));
+      panel.appendChild(note("键盘：Tab 按大小顺序遍历节点，Enter 选择，Escape 清除， "
+        + "箭头平移、+ 和 − 缩放、0 重新调整、f 填充窗口。"));
       return;
     }
 
     const id = String(node.id);
     const w = node.withdrawn;
     const m = (w && w.meta) || {};
-    panel.appendChild(h('div', { class: 'card-note', text: 'Selected node' }));
+    panel.appendChild(h('div', { class: 'card-note', text: "选定节点" }));
     panel.appendChild(h('h3', { text: node.label || '(unnamed)' }));
 
     const tags = h('div', { class: 'viz-legend' });
@@ -253,45 +253,45 @@ export function withdrawnGraph(wd, social, socialWhy) {
 
     if (w) {
       panel.appendChild(kv('rows left in the live graph', full(m.live_rows)));
-      panel.appendChild(kv('rows in the archive', full(m.archived_rows)));
-      if (m.archived_rows) panel.appendChild(kv('withdrawn at', stamp(m.retracted_at)));
+      panel.appendChild(kv("行", full(m.archived_rows)));
+      if (m.archived_rows) panel.appendChild(kv("撤回于", stamp(m.retracted_at)));
       if (w.kind === 'event') {
         panel.appendChild(kv('scheduled', m.month || '—'));
-        panel.appendChild(kv('participants named', full(m.participants)));
+        panel.appendChild(kv("参与者命名", full(m.participants)));
         if (m.descriptions) panel.appendChild(kv('descriptions', full(m.descriptions)));
-        if (m.urls) panel.appendChild(kv('meeting links', full(m.urls)));
-        if (m.dial_ins) panel.appendChild(kv('dial-in numbers', full(m.dial_ins)));
+        if (m.urls) panel.appendChild(kv("会议链接", full(m.urls)));
+        if (m.dial_ins) panel.appendChild(kv("拨入号码", full(m.dial_ins)));
       }
       if (m.named === 'archive') {
-        panel.appendChild(note('The name above is read from the withdrawn rows; the live graph no longer holds it.'));
+        panel.appendChild(note("上面的名字是从撤回的行中读取的；实时图表不再包含它。"));
       }
 
       const attrs = Array.isArray(m.attributes) ? m.attributes : [];
       if (attrs.length) {
         panel.appendChild(h('div', { class: 'card-note', text:
-          `withdrawn from this node, not a link · ${full(m.attribute_rows)} rows` }));
+          `从此节点撤回，不是链接·${full(m.attribute_rows)}行` }));
         for (const a of attrs.slice(0, PANEL_ATTRS)) panel.appendChild(kv(a.label, full(a.rows)));
         if (attrs.length > PANEL_ATTRS) panel.appendChild(note(`showing ${full(PANEL_ATTRS)} of ${full(attrs.length)}`));
       }
 
       const mine = linksOf(id);
-      panel.appendChild(h('div', { class: 'card-note', text: `withdrawn links · ${full(mine.length)}` }));
+      panel.appendChild(h('div', { class: 'card-note', text: `撤回链接·${full(mine.length)} ` }));
       for (const l of mine.slice(0, PANEL_LINKS)) {
         const other = M.byId.get(String(l.source) === id ? String(l.target) : String(l.source));
         panel.appendChild(kv(
-          `${other ? other.label || '(unnamed)' : '—'}${l.state === 'cut' ? ' · both live' : ''}`,
+          `${other ? other.label || '(unnamed)' : '—'}${l.state === 'cut' ? " ·既住" : ''}`,
           (l.meta.roles || []).join(', ')));
       }
       if (mine.length > PANEL_LINKS) panel.appendChild(note(`showing ${full(PANEL_LINKS)} of ${full(mine.length)}`));
     } else {
-      panel.appendChild(note('A live node of the landing graph. No withdrawn row names it; it is drawn here '
-        + 'for where it sits.'));
+      panel.appendChild(note("登陆图的活节点。没有撤回的行命名它；它画在这里 "
+        + "的位置。"));
     }
 
     if (node.onSocial) {
       const btns = h('div', { class: 'viz-legend' });
       btns.style.marginTop = '10px';
-      btns.appendChild(h('button', { class: 'ghost', type: 'button', text: 'open in the social graph →',
+      btns.appendChild(h('button', { class: 'ghost', type: 'button', text: "在社交图谱中打开 →",
                                      onclick: goTo('social') }));
       panel.appendChild(btns);
     }

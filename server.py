@@ -172,29 +172,25 @@ code { color: #ffffff; font-size: 12.5px; }
 """
 
 LOCKED_HTML = """<!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>iKnow · open the link from the terminal</title>
+<title>iKnow · 请打开终端中的链接</title>
 <link rel="icon" href="data:image/svg+xml;base64,{icon}">
 <style>{css}</style>
 </head>
 <body>
 <main>
   <div class="brand">{logo}<span>iKnow</span></div>
-  <h1>Open the link from the terminal</h1>
-  <p>iKnow opens only for the link it printed when it started. The link carries
-  an access token, so other programs on this Mac, other accounts on it, and web
-  pages in your browser cannot read what this page shows.</p>
-  <p>Look in the terminal where you ran <code>python3 server.py</code>:</p>
-  <pre>  open this link to read the store:
+  <h1>请打开终端中的链接</h1>
+  <p>iKnow 启动时会生成访问链接。链接包含访问令牌，用于保护页面中的个人信息。</p>
+  <p>请查看运行 <code>python3 server.py</code> 的终端。</p>
+  <pre>  打开此链接查看数据库：
 
   <b>http://127.0.0.1:{port}/?token=…</b></pre>
-  <p class="note">Each start prints a new token. If the server has been
-  restarted, the old link and every tab opened from it stop working; open the
-  new link.</p>
+  <p class="note">每次启动都会生成新的令牌。服务重启后，请使用终端中新生成的链接。</p>
 </main>
 </body>
 </html>
@@ -419,31 +415,26 @@ def _probe(path):
 
 
 FDA = """
-  macOS denied one or more of those reads. These stores are TCC-protected, so
-  the program doing the reading needs Full Disk Access:
+  macOS 拒绝了部分读取请求。读取这些受保护的数据库需要「完全磁盘访问权限」。
 
-      System Settings → Privacy & Security → Full Disk Access
+      系统设置 → 隐私与安全性 → 完全磁盘访问权限
 
-  Add the terminal you started this from (Terminal, iTerm, your editor), or the
-  python3 binary itself, then quit that app fully and start it again — the
-  permission is picked up at launch, not while running.
+  将运行 iKnow 的应用（终端、iTerm 或编辑器）或 python3 可执行文件加入列表。完全退出并重新打开应用后，授权才会生效。
 """
 
 FDA_OFF = """
-  If you turned on Full Disk Access just to run this, you can turn it off now:
+  如果你为了运行 iKnow 而启用了完全磁盘访问权限，现在可以关闭它。
 
-      System Settings → Privacy & Security → Full Disk Access
+      系统设置 → 隐私与安全性 → 完全磁盘访问权限
 
-  Switch off the app you started this from. The permission covers everything
-  you run from that app, not only this server. Turn it back on the next time
-  you run iKnow.
+  关闭启动此服务的应用对应的开关。该权限覆盖从该应用运行的所有程序。下次运行 iKnow 时可重新启用。
 """
 
 
 def preflight():
     """Fail fast and legibly if the stores are not readable."""
-    where = "live on this Mac" if db.live() else "from an extracted bundle"
-    print(f"  reading {where}\n")
+    where = "本机实时数据库" if db.live() else "提取的数据库副本"
+    print(f"  正在读取：{where}\n")
 
     ok, denied = True, False
 
@@ -482,9 +473,9 @@ def preflight():
     if denied:
         print(FDA, file=sys.stderr)
     if not ok and not denied:
-        print("  Point --graph at a directory holding graph.db, or --bundle at an",
+        print("  请用 --graph 指定包含 graph.db 的目录，或用 --bundle 指定数据副本。",
               file=sys.stderr)
-        print("  extracted copy with graph/ ontology/ sources/ inside it.\n", file=sys.stderr)
+        print("  数据副本应包含 graph/、ontology/ 和 sources/ 子目录。\n", file=sys.stderr)
     return ok
 
 
@@ -508,37 +499,37 @@ def main():
     ap.add_argument("--bundle", nargs="?", const=os.path.dirname(HERE), metavar="DIR",
                     help="read an extracted copy (DIR/graph, DIR/ontology, DIR/sources) "
                          "instead of the live stores; defaults to the repo this lives in")
-    ap.add_argument("--graph", help="directory holding graph.db and the artifact stores")
-    ap.add_argument("--ontology", help="directory holding predicate.json / class.json")
-    ap.add_argument("--sources", help="directory holding chat.db, Photos.sqlite, Calendar.sqlitedb")
+    ap.add_argument("--graph", help="包含 graph.db 和相关数据库的目录")
+    ap.add_argument("--ontology", help="包含 predicate.json 和 class.json 的目录")
+    ap.add_argument("--sources", help="包含 chat.db、Photos.sqlite 和 Calendar.sqlitedb 的目录")
     args = ap.parse_args()
 
     db.configure(bundle=args.bundle, graph=args.graph, ontology=args.ontology,
                  sources=args.sources)
     _more_files()
 
-    print("\n  Apple personal knowledge graph — local viewer")
+    print("\n  Apple 个人知识图谱 · 本地查看器")
     print("  " + "-" * 52)
     if not preflight():
         sys.exit(1)
 
     global ROUTES
     ROUTES = discover_routes()
-    print(f"  {len(ROUTES)} endpoints mounted")
+    print(f"  已加载 {len(ROUTES)} 个接口")
 
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     except OSError as exc:
-        print(f"\n  cannot bind 127.0.0.1:{args.port} — {exc}", file=sys.stderr)
+        print(f"\n  无法监听 127.0.0.1:{args.port} — {exc}", file=sys.stderr)
         sys.exit(1)
     httpd.daemon_threads = True
     link = mint(httpd.server_address[1])
 
-    print("\n  open this link to read the store:\n")
+    print("\n  打开此链接查看数据库：\n")
     print(f"  {link}\n")
-    print("  the token in it is new each start; without it the page stays shut")
-    print("  loopback only · read-only · nothing leaves this machine")
-    print("  ctrl-c to stop\n")
+    print("  每次启动都会生成新令牌。请使用完整链接打开页面。")
+    print("  仅监听本机 · 数据库只读 · 数据留在本机")
+    print("  按 Ctrl+C 停止\n")
     # stdout is block-buffered when it is not a terminal, and the line above is
     # the one the reader actually needs. Flush it rather than let it sit in a
     # buffer until the process exits.
@@ -549,7 +540,7 @@ def main():
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\n  stopped")
+        print("\n  已停止")
         # An extracted copy needs no special permission, so there is nothing
         # to switch off.
         print(_cyan(FDA_OFF) if db.live() else "", flush=True)

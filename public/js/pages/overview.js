@@ -19,16 +19,16 @@ import { h, figure, bars, stackedBar, hero, legend, tableView,
 
 export const meta = {
   id: 'overview',
-  nav: 'The store',
-  group: 'The machinery',
-  kicker: 'The file itself',
-  title: 'One file holds the join: Contacts records, handles, face clusters, the family circle, '
-       + 'the calendar and the installed apps, resolved onto single entities',
-  blurb: 'What the store models, by entity type; two real rows expanded into every namespace they '
-       + 'reach, with the facets as stored and the confidence attached; every namespace the file '
-       + 'points into, tested against the source stores on this Mac; and how far the identity join '
-       + 'actually reaches on this device. Everything is counted from the file the moment you open '
-       + 'this page.',
+  nav: "数据库",
+  group: "工作原理",
+  kicker: "文件本身",
+  title: "一个文件保存连接：联系人记录、句柄、人脸簇、家庭圈子、 "
+       + "日历和安装的应用程序，解析为单个实体",
+  blurb: "商店有哪些型号，按实体类型划分；两个真实的行扩展到它们的每个命名空间 "
+       + "伸展范围，具有已存储的刻面和附加的信心；文件的每个命名空间 "
+       + "指向此 Mac 上的源商店进行测试；以及身份加入的程度 "
+       + "实际上达到了这个设备。所有内容均在您打开文件的那一刻开始计算 "
+       + "此页。",
 };
 
 /* ---------- small helpers ---------- */
@@ -61,18 +61,18 @@ function whatIsInIt(d) {
   const rest = tail.reduce((s, c) => s + c.entities, 0);
   const others = d.triples - d.store.owner_rows;
   const detail = census.length
-    ? `${plural(d.store.owner_rows, 'row', 'rows')} in all of them ${d.store.owner_rows === 1 ? 'says' : 'say'} which person is you. `
-      + `The other ${full(others)} are what it holds about everyone and everything else it `
+    ? ` ${plural(d.store.owner_rows, 'row', 'rows')}全部${d.store.owner_rows === 1 ? 'says' : 'say'}中哪一个是你。 `
+      + `另一个${full(others)}是它所持有的关于每个人和其他一切的东西 `
       + `models — ${lead}`
       + (tail.length ? `, and ${full(rest)} more entities across `
-                     + `${plural(tail.length, 'further type', 'further types')}` : '')
-      + ` — and the links between them.`
-    : 'This store holds nothing on this device.';
+                     + `${plural(tail.length, "进一步型", "其他类型")}` : '')
+      + ` — 以及它们之间的链接。`
+    : "该商店在此设备上没有任何内容。";
 
   const card = h('section', { class: 'card' }, [
     hero({
       value: full(d.triples),
-      label: 'facts this Mac asserts about its owner and the people around them',
+      label: "这台 Mac 声称的有关其所有者及其周围人的事实",
       detail,
     }),
   ]);
@@ -83,8 +83,8 @@ function whatIsInIt(d) {
     [`${full(d.store.stable)} + ${full(d.store.event)}`,
      'rows in the person layer and the calendar layer'],
     [full(d.store.statements),
-     'of those rows are facets that reassemble into whole statements'],
-    [full(d.store.entities), 'entities carry at least one fact'],
+     "是重新组装成整个语句的方面"],
+    [full(d.store.entities), "实体至少携带一个事实"],
   ];
   const list = sty(h('div'), { display: 'grid', gap: '9px' });
   for (const [value, label] of facts) {
@@ -99,9 +99,9 @@ function whatIsInIt(d) {
   card.appendChild(list);
 
   const dates = [
-    d.store.built && `built from scratch ${d.store.built}`,
-    d.store.last_write && `last written ${d.store.last_write}`,
-    d.store.pruned && `retraction archive pruned ${d.store.pruned}`,
+    d.store.built && `从零开始构建${d.store.built} `,
+    d.store.last_write && `最后写的是${d.store.last_write} `,
+    d.store.pruned && `撤回归档修剪${d.store.pruned} `,
   ].filter(Boolean).join(' · ');
   card.appendChild(sty(h('p', { class: 'card-note', text: dates }), { margin: '14px 0 0' }));
   return card;
@@ -110,20 +110,20 @@ function whatIsInIt(d) {
 function censusFigure(d) {
   const census = d.store.census;
   if (!census.length) {
-    return nothingHere('What the graph models, by entity type',
-                       'No entity carries a type on this device.');
+    return nothingHere("图模型是什么，按实体类型",
+                       "该设备上没有实体携带类型。");
   }
   const total = census.reduce((s, c) => s + c.entities, 0);
   const top = census[0];
   const people = census.find(c => c.label === 'person') || { entities: 0 };
   return figure({
-    title: 'What the graph models, by entity type',
-    note: `The largest population in the personal knowledge graph is ${top.label}: `
-        + `${full(top.entities)} of ${full(total)} entities, ${pct(top.entities, total)} of everything `
-        + `it holds a fact about. People are ${pct(people.entities, total)}.`,
+    title: "图模型是什么，按实体类型",
+    note: `个人知识图谱中最大的群体是${top.label}： `
+        + ` ${full(top.entities)}的${full(total)}实体，${pct(top.entities, total)}的一切 `
+        + `它有一个事实。人家是${pct(people.entities, total)}。`,
     chart: bars(census.map(c => ({ label: c.label, value: c.entities, meta: 'entities' })),
                 { labelW: 160, rowH: 28 }),
-    table: tableView(['entity type', 'class', 'entities', 'share'],
+    table: tableView(["实体型", 'class', 'entities', 'share'],
                      census.map(c => [c.label, c.code, full(c.entities), pct(c.entities, total)])),
   });
 }
@@ -159,7 +159,7 @@ function namespaceBlock(group, d) {
     const face = d.join.photos[r.value];
     const detail = [
       `confidence ${conf(r.confidence)}`,
-      r.sources.length ? `asserted by ${r.sources.join(' + ')}` : null,
+      r.sources.length ? `由${r.sources.join(' + ')}断言 ` : null,
       face ? `${plural(face.faces, 'face', 'faces')} in the photo library${face.named ? ', named there too' : ''}` : null,
     ].filter(Boolean).join(' · ');
     row.appendChild(sty(h('div', { class: 'muted', text: detail }), {
@@ -177,7 +177,7 @@ function namespaceBlock(group, d) {
 }
 
 function entityCard(card, d) {
-  const ROLES = { owner: 'the owner of this Mac', widest: 'the person whose row reaches furthest' };
+  const ROLES = { owner: "这台 Mac 的所有者", widest: "排得最远的人" };
   const box = sty(h('div'), {
     border: '1px solid var(--border-strong)', borderRadius: 'var(--r-md)', padding: '14px 15px',
   });
@@ -185,7 +185,7 @@ function entityCard(card, d) {
   box.appendChild(sty(h('div', { class: 'muted', text: ROLES[card.role] || card.role }), {
     fontSize: '11px', letterSpacing: '0.06em', textTransform: 'uppercase',
   }));
-  box.appendChild(sty(h('div', { text: card.name || 'no name anywhere in the store' }), {
+  box.appendChild(sty(h('div', { text: card.name || "商店里没有任何名字" }), {
     marginTop: '4px', fontSize: '18px', fontWeight: '620', letterSpacing: '-0.02em',
     color: card.name ? 'var(--text-primary)' : 'var(--text-muted)',
   }));
@@ -195,7 +195,7 @@ function entityCard(card, d) {
     `${plural(card.facts, 'fact', 'facts')}`,
     `${plural(card.statements, 'statement', 'statements')}`,
     `${plural(card.namespaces.length, 'namespace', 'namespaces')}`,
-    card.name_variants > 1 ? `${full(card.name_variants)} name forms` : null,
+    card.name_variants > 1 ? ` ${full(card.name_variants)}名称形式` : null,
   ].filter(Boolean).join(' · ');
   box.appendChild(sty(h('div', { class: 'muted', text: meta }), { fontSize: '11.5px', marginTop: '4px' }));
   box.appendChild(sty(h('div', { class: 'mono muted', text: card.id }), { marginTop: '2px' }));
@@ -206,7 +206,7 @@ function entityCard(card, d) {
 
   if (card.backlinks.length) {
     const back = sty(h('div'), { marginTop: '12px' });
-    back.appendChild(sty(h('div', { class: 'muted', text: 'and pointed at, from elsewhere in the same file' }),
+    back.appendChild(sty(h('div', { class: 'muted', text: "并在同一文件的其他地方指出" }),
                          { fontSize: '11px', letterSpacing: '0.04em', textTransform: 'uppercase' }));
     for (const b of card.backlinks) {
       const line = sty(h('div'), { display: 'flex', gap: '8px', alignItems: 'baseline', marginTop: '5px' });
@@ -225,8 +225,8 @@ function entityCard(card, d) {
 
 function joinFigure(d) {
   if (!d.join.cards.length) {
-    return nothingHere('One row, every namespace',
-                       'No person entity in this store, so there is no row to expand.');
+    return nothingHere("一行，每个命名空间",
+                       "该商店中没有人员实体，因此没有可展开的行。");
   }
   const wrap = h('div');
   const grid = sty(h('div'), {
@@ -237,12 +237,12 @@ function joinFigure(d) {
 
   for (const s of d.join.shared) {
     wrap.appendChild(sty(h('div', {}, [
-      h('span', { text: 'Both rows carry the identical ' }),
+      h('span', { text: "两行带有相同的 " }),
       h('span', { class: 'mono', text: s.ns + ':' }),
       h('span', { text: ' token — ' }),
       h('span', { class: 'mono', text: clip(s.value.split(':').slice(1).join(':'), 28), title: s.value }),
       h('span', { text: '. iKnow does not resolve that token. Entities that share it are in the same '
-                      + 'Family Sharing circle, by iKnow’s reading.' }),
+                      + "家庭分享圈，iKnow阅读。" }),
     ]), {
       marginTop: '14px', padding: '10px 12px', fontSize: '12.5px',
       color: 'var(--text-secondary)', background: 'var(--wash)',
@@ -265,13 +265,13 @@ function joinFigure(d) {
 
   return figure({
     wide: true,
-    title: 'One row, every namespace',
-    note: 'These are real statement rows, expanded. Each block is one namespace the entity actually '
-        + 'resolves into, with the facets as they are stored and the confidence the machine attached. '
-        + 'Where a resolution could be tested it was tested just now, against the address book, the '
-        + `photo library, chat.db and the calendar store on this Mac${probes ? ` — the last of those by searching all ${full(probes)} of its short text values` : ''}.`,
+    title: "一行，每个命名空间",
+    note: "这些是扩展后的真实语句行。每个块实际上是一个实体的名称空间 "
+        + "解析为，存储的面和机器连接的信心。 "
+        + "在可以测试分辨率的地方，它刚刚针对地址簿进行了测试， "
+        + `Mac${probes ? ` — 最后一个通过搜索其短文本值的所有${full(probes)}` : ''}上的照片库、chat.db 和日历存储。`,
     chart: wrap,
-    table: tableView(['entity', 'namespace', 'statement', 'facet', 'value', 'confidence', 'asserted by'], rows),
+    table: tableView(['entity', 'namespace', 'statement', 'facet', 'value', 'confidence', "断言者"], rows),
   });
 }
 
@@ -280,23 +280,23 @@ function joinFigure(d) {
 function ledgerFigure(d) {
   const sorted = d.ledger.slice().sort((a, b) => b.occurrences - a.occurrences);
   const chart = bars(sorted.map(l => ({
-    label: l.ns, value: l.occurrences, meta: `occurrences · ${full(l.distinct)} distinct`,
+    label: l.ns, value: l.occurrences, meta: `出现 ·${full(l.distinct)}不同`,
   })), { labelW: 150, rowH: 26 });
 
   const table = tableView(
-    ['namespace', 'points at', 'occurrences', 'distinct', 'on the owner row', 'on the widest row', 'what it resolves to'],
+    ['namespace', "指向", 'occurrences', 'distinct', 'on the owner row', 'on the widest row', "的解决方案"],
     d.ledger.map(l => [l.ns, l.kind, full(l.occurrences), full(l.distinct),
                        l.on_owner ? 'yes' : '—', l.on_peer ? 'yes' : '—', l.note]));
 
   return figure({
     wide: true,
-    title: 'Every namespace this store points into',
-    note: `A namespace is recognised by an allowlisted head, never by splitting on a colon: `
-        + `${full(d.decoys)} live objects contain a colon and are not references at all — calendar `
-        + `descriptions, serialised dates, free-text locations. The ${'handle'} row is the exception: it is `
-        + `not a namespace but the phone and mail values stored bare on contact-information statements, `
-        + `counted here because they are the most directly usable thing in the file. Open the table for `
-        + `what each one was measured to resolve to.`,
+    title: "该存储指向的每个命名空间",
+    note: `命名空间由白名单头识别，而不是通过冒号分割： `
+        + ` ${full(d.decoys)}活动对象包含冒号并且根本不是引用 - 日历 `
+        + `描述、序列化日期、自由文本位置。${'handle'}行是例外：它是 `
+        + `不是命名空间，而是裸露在联系信息声明中的电话和邮件值， `
+        + `算在这里，因为它们是文件中最直接可用的东西。打开表格 `
+        + `每一项都测得解析到的。`,
     chart,
     table,
   });
@@ -307,21 +307,21 @@ function ledgerFigure(d) {
 function islandsFigure(d) {
   const buckets = d.islands.buckets;
   if (!buckets.length) {
-    return nothingHere('How far the identity join actually reaches',
-                       'This store models no people, so there is no join to measure.');
+    return nothingHere("身份连接实际达到多远",
+                       "本店模特无人，所以没有加盟来衡量。");
   }
   const total = d.islands.people;
   const segments = buckets.map((b, i) => ({ label: b.label, value: b.people, color: SERIES(i) }));
 
   return figure({
     wide: true,
-    title: 'How far the identity join actually reaches',
-    note: `Every one of the ${full(total)} person entities in the store, by how many external `
-        + `namespaces its own rows resolve into. Contacts people and Photos face clusters overlap in `
+    title: "身份连接实际达到多远",
+    note: `商店中的每一个${full(total)}个人实体，由多少个外部 `
+        + `命名空间将其自己的行解析为。联系人和照片面部簇重叠 `
         + `exactly ${plural(d.islands.contacts_and_photos, 'person', 'people')}.`,
     legend: legend(segments, 'rect'),
     chart: stackedBar(segments, { height: 38 }),
-    table: tableView(['how many namespaces', 'people', 'share of all people'],
+    table: tableView(["有多少个命名空间", 'people', "所有人的份额"],
                      buckets.map(b => [b.label, full(b.people), pct(b.people, total)])),
   });
 }
@@ -332,11 +332,11 @@ function correction(d) {
   return h('div', { class: 'callout' }, [
     h('div', { class: 'callout-icon', text: 'i' }),
     h('div', {}, [
-      h('h4', { text: 'How many people land in more than one store' }),
+      h('h4', { text: "有多少人登陆多个商店" }),
       h('p', { text:
-        `By the references each person entity carries: `
+        `每个人实体所携带的引用： `
         + i.buckets.filter(b => / only$/.test(b.label))
-                  .map(b => `${full(b.people)} to ${b.label.replace(/ only$/, '')} alone`).join(', ')
+                  .map(b => ` ${full(b.people)}至${b.label.replace(/ only$/, '')}单独`).join(', ')
         + `, ${full(i.none)} to nothing outside this file, and `
         + `${plural(i.multi, 'person', 'people')} of ${full(i.people)} into two or more. `
         + `${full(i.multi_in_circle)} of those ${full(i.multi)} are members of the Family Sharing circle.` }),
