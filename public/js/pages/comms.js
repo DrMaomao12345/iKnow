@@ -120,10 +120,10 @@ export async function render(root) {
     sub: ` ${compact(d.calls.totals.connected)}连接的${compact(d.calls.totals.calls)}呼叫`,
   }));
   tiles.appendChild(statTile({
-    label: "设备捐赠到此文件",
+    label: "设备写入此文件的互动记录",
     value: devices === null || devices === undefined ? "未记录" : devices,
     sub: [
-      streamsKnown ? ` ${compact(d.donation.streams)}捐赠流` : null,
+      streamsKnown ? ` ${compact(d.donation.streams)}上报数据流` : null,
       devices === null || devices === undefined ? "这个 macOS 数据库的副本没有设备栏"
         : devices === 0 ? "无行命名远程设备"
         : ` ${devices === 1 ? "另一台设备的" : "其他设备’"}日志，在此 Mac 上可读`,
@@ -164,7 +164,7 @@ export async function render(root) {
           + `最长${compact(r.max_len)}字符`,
     })), { labelW: 200 }),
     table: tableView(
-      ["字段键", "行承载它", "独特的价值观", "最长值（字符）"],
+      ["字段键", "行承载它", "不同值的数量", "最长值（字符）"],
       keyRows.map(r => [r.key, full(r.n), full(r.distinct_values), full(r.max_len)])),
   }));
 
@@ -306,7 +306,7 @@ export async function render(root) {
 
   /* --- the Siri finding --- */
   root.appendChild(figure({
-    title: ` ${share(d.donation.siri, d.donation.total)}被标记为由 Siri 捐赠`,
+    title: ` ${share(d.donation.siri, d.donation.total)}的记录标记为由 Siri 提供`,
     note:
       `Only ${compact(d.donation.siri)} of ${compact(d.donation.total)} interactions are flagged as donated by Siri `
     + `(${share(d.donation.siri, d.donation.total)})，它们是 `
@@ -315,15 +315,15 @@ export async function render(root) {
     + ` ${compact(d.donation.streams)}捐款流。该文件以助手命名；语料库所属 `
     + `给使者。`,
     chart: stackedBar([
-      { label: "由应用程序捐赠", value: d.donation.total - d.donation.siri, color: SERIES(0) },
+      { label: "由应用提供", value: d.donation.total - d.donation.siri, color: SERIES(0) },
       { label: '由 Siri 提供', value: d.donation.siri, color: SERIES(1) },
     ]),
     legend: legend([
-      { label: "由应用程序捐赠", color: SERIES(0) },
+      { label: "由应用提供", color: SERIES(0) },
       { label: '由 Siri 提供', color: SERIES(1) },
     ]),
     table: tableView(['source', 'interactions', "语料库份额"], [
-      ["由应用程序捐赠", full(d.donation.total - d.donation.siri),
+      ["由应用提供", full(d.donation.total - d.donation.siri),
         share(d.donation.total - d.donation.siri, d.donation.total)],
       ['由 Siri 提供', full(d.donation.siri), share(d.donation.siri, d.donation.total)],
     ]),
@@ -340,7 +340,7 @@ export async function render(root) {
       ? `系列中最大的环比涨幅落在${step.month}： `
       + ` ${compact(step.prev)}在${step.prev_month}中的相互作用变成${compact(step.value)}，上升 `
       + `${compact(step.delta)} (×${fixed(step.ratio)}). `
-      + `下一张图表显示了哪些应用程序在之前和之后进行了捐赠。`
+      + `下一张图表显示了哪些应用程序在变动前后提供了记录。`
       : "该系列太短，无法识别步骤。",
     chart: columns(d.monthly.map(r => ({
       label: shortMonth(r.ts),
@@ -358,31 +358,29 @@ export async function render(root) {
     const estRatio = estBefore.established ? estAt.established / estBefore.established : null;
     root.appendChild(figure({
       wide: true,
-      title: "这一步看起来像是捕获开始，而不是生活事件",
+      title: '互动记录增长与新应用开始上报同时发生',
       note:
-        ` ${compact(step.onset_apps.length)}应用程序在${step.month}:${onsetNames}之前根本没有记录。 `
-      + `They account for ${compact(step.onset_in_month)} of that month’s ${compact(step.value)} interactions `
-      + `（${share(step.onset_in_month, step.value)}）。在同一边界上已经捐赠的应用程序 `
-      + `从${compact(estBefore.established)}交互变为${compact(estAt.established)}交互`
-      + (estRatio ? ` （×${fixed(estRatio)}，针对整个系列的×${fixed(step.ratio)}）` : '')
-      + `. A step like this is easy to read as something that changed in the owner’s life. `
-      + `测量后，改变的是哪些应用程序在捐赠：日志变宽了，并且 `
-      + `前几个月是低估期而不是平静期。`,
+        `有 ${compact(step.onset_apps.length)} 个应用从 ${step.month} 才开始留下记录：${onsetNames}。`
+        + `这些应用占当月 ${compact(step.value)} 次互动中的 ${compact(step.onset_in_month)} 次`
+        + `（${share(step.onset_in_month, step.value)}）。`
+        + `此前已上报的应用同期从 ${compact(estBefore.established)} 次变为 ${compact(estAt.established)} 次`
+        + (estRatio ? `（为上月的 ${fixed(estRatio)} 倍，全部应用为 ${fixed(step.ratio)} 倍）` : '')
+        + '。这些变化说明日志覆盖的应用变多了，无法据此判断用户实际的互动次数增长了多少。',
       chart: lines([
         {
-          label: "应用程序在这一步之前已经捐款",
+          label: "此前已上报记录的应用",
           color: SERIES(0),
           points: step.split.map(r => ({ x: r.ts, y: r.established })),
         },
         {
-          label: "记录从该步骤开始的应用程序",
+          label: "当月开始上报记录的应用",
           color: SERIES(1),
           points: step.split.map(r => ({ x: r.ts, y: r.onset })),
         },
       ], { width: 880, height: 230, xFmt: month }),
       legend: legend([
-        { label: "应用程序在这一步之前已经捐款", color: SERIES(0) },
-        { label: "记录从该步骤开始的应用程序", color: SERIES(1) },
+        { label: "此前已上报记录的应用", color: SERIES(0) },
+        { label: "当月开始上报记录的应用", color: SERIES(1) },
       ], 'line'),
       table: tableView(['month', "从该步骤启动的应用程序中的", 'from apps that start at the step'],
         step.split.map(r => [r.month, full(r.established), full(r.onset)])),
@@ -534,7 +532,7 @@ export async function render(root) {
     note:
       `自上次记录联系以来的天数，根据语料库中的最后一个时间戳进行测量 `
     + `（${day(t.last_ts)}）而不是今天，所以这些数字不会漂移。 `
-    + `日志覆盖的窗口有限：交易对手可能因为关系结束而看起来处于休眠状态，或者只是因为 `
+    + `日志覆盖的窗口有限：某个联系人可能因为不再来往而没有近期记录，或者只是因为 `
     + `因为他们的历史已经过时了。图表无法区分它们。`,
     chart: bars(people.dormant.map(r => ({
       label: r.label,
@@ -658,17 +656,17 @@ export async function render(root) {
     chart: h('div', {}, [
       para('card-note',
         (devices === null || devices === undefined
-          ? `这个 macOS 的数据库副本没有 RemoteDeviceId 列，因此无法说出捐赠的是哪个设备 `
+          ? `这个 macOS 的数据库副本没有 RemoteDeviceId 列，因此无法说出记录来自哪台设备 `
           + `其${compact(t.interactions)}中的任何行`
           : devices === 0
           ? `${compact(t.interactions)}行均未命名远程设备`
           : t.device_rows === t.interactions
-          ? `${compact(t.interactions)}的每一行都是由${otherDevices(devices)}捐赠的 `
+          ? `${compact(t.interactions)}的每一行都是由${otherDevices(devices)}提供的 `
           : `${compact(t.device_rows)} of the ${compact(t.interactions)} rows name one of `
           + `${otherDevices(devices)}, and the rest name none`)
       + (streamsKnown ? ` 跨${compact(d.donation.streams)}流` : '')
       + `, and only ${compact(t.apps)} app bundles ever appear. Anything the `
-      + `所有者在另一台设备上或在从不捐赠的应用程序中所做的事情根本不存在：这是全部 `
+      + `所有者在另一台设备上或在从不提供的应用程序中所做的事情根本不存在：这是全部 `
       + `what the file saw, not the whole of their communication.`),
       para('card-note',
         `${compact(people.all - people.named)} of ${compact(people.all)} counterparty groups carry no display name `

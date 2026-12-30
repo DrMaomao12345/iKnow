@@ -65,7 +65,7 @@ const person = p => dagger(p.name, p.name_withdrawn) || 'unnamed ' + p.id.slice(
 const daggerNote = rows => (rows.some(r => r.name_withdrawn || (r.archived || []).length)
   ? ' † marks what the live graph no longer holds, a name or a check: it is read from the withdrawn '
     + "行，在同一实体 id 下记分卡分数，对于没有 "
-    + "活排左。"
+    + "当前有效记录左。"
   : '');
 // How many candidates pass every check, counted rather than stated.
 const allPassLine = cv => {
@@ -97,7 +97,7 @@ export async function render(root) {
 
   root.appendChild(h('div', { class: 'grid grid-tight' }, [
     statTile({
-      label: `等于或高于 iKnow 对${d.head}的 0.5 削减 `,
+      label: `达到 iKnow 对「${d.head}」设定的 0.5 阈值 `,
       value: headCut.ge_half,
       sub: ` ${pct(headCut.ge_half, d.ranked)}${d.ranked}排名人`,
     }),
@@ -208,7 +208,7 @@ export async function render(root) {
         d.bands.map(b => [b.band, b.n, pct(b.n, d.ranked)])),
     }),
     figure({
-      title: "iKnow 的 0.5 削减落在每一个曾经发射过的列上",
+      title: "各关系列达到 iKnow 0.5 阈值的人数",
       note: `每根活柱一米，全部针对相同的分母：${d.ranked}排名 `
           + `people. ${specificLine}`,
       chart: meters,
@@ -223,20 +223,15 @@ export async function render(root) {
 
   root.appendChild(grid([figure({
     wide: true,
-    title: "关系列将一个人的得分高于零",
-    note: `列中命名特定关系的每个非零单元格：${d.claims.length}  `
-        + `声称超过${d.claim_people.length}人。酒吧不是信心——而是如何 `
-        + `许多关系列对该人的评分都高于零。${multi}的 `
-        + ` ${d.claim_people.length}不止一个。 `
+    title: '哪些人获得了一项或多项亲属关系评分？',
+    note: `在具体关系列中，共有 ${full(d.claims.length)} 个大于零的分数，涉及 ${full(d.claim_people.length)} 人。`
+        + `条形长度表示该人物得分大于零的关系类型数，其中 ${full(multi)} 人有不止一种。`
         + (d.rollup_labels.length
-            ? ` ${d.rollup_labels.join(', ')}等于${d.rollup_labels.length === 1 ? 's' : ''}之和 `
-              + `。这是在这台 Mac 上测量的算术，而不是 `
-              + `关于数据库如何计算它们的声明：很少有人得分，很少有人得分 `
-              + `分值不同，巧合即可相加。 `
-              + ` ${d.rollup_labels.length === 1 ? "是" : "他们是"}在表中标记为 `
-              + `从未掉落。 `
+            ? `这里的「${d.rollup_labels.join('、')}」在每条记录上都等于其他列的分数之和。`
+              + '这项观察来自本机数据。由于样本量和不同分数的数量有限，等式可能只是巧合。'
+              + '表格标注并保留了这些列。'
             : '')
-        + `所有者自己的行被排除。${daggerNote(d.claim_people)} `,
+        + `统计排除了这台 Mac 的使用者本人。${daggerNote(d.claim_people)}`,
     chart: bars(d.claim_people.map(p => ({
       label: person(p),
       value: p.n_labels,

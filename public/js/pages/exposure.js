@@ -69,28 +69,25 @@ export async function render(root) {
 
   root.appendChild(hero({
     value: consumers.kg_views,
-    label: "派生视图在个人图表上拥有长期订阅",
-    detail:
-      ` ${full(consumers.kg_views)}的${full(catalogue.views)}的观点本平台已实例化阅读个人 ` +
-      `直接绘制图表，${full(liveSubs)}的“实时”时间表会在事实发生变化时触发。 ` +
-      ` ${full(consumers.primary_readers)}视图读取一些主要来源 - 图表、传送的世界知识或 ` +
-      `摄取流 —${full(consumers.derived_only)}更多仅由其他视图的输出提供，并且 ` +
-      ` ${full(consumers.no_listeners)}声明根本不认购。 ` +
-      `每个订阅都会列出它所关注的实体类和字段；有些人什么也不说，却观察一切。`,
+    label: '订阅个人知识图谱的视图',
+    detail: `${full(catalogue.views)} 个视图中，${full(consumers.kg_views)} 个直接订阅个人知识图谱，`
+      + `这类订阅中有 ${full(liveSubs)} 个会在图谱记录变化时实时触发。`
+      + `${full(consumers.primary_readers)} 个视图读取图谱、系统内置通用知识库或采集流等原始来源，`
+      + `${full(consumers.derived_only)} 个只接收其他视图的输出，${full(consumers.no_listeners)} 个没有声明订阅。`,
   }));
 
   const tiles = h('div', { class: 'grid' });
   tiles.appendChild(statTile({
-    label: "视图",
+    label: '已实例化的视图',
     value: catalogue.views,
-    sub: ` ${full(catalogue.shipped)}查看配置船；${full(catalogue.shipped_unused)}他们中从来没有 ` +
-         `已实例化，${full(catalogue.compiled_in.length)}实时视图数据副本中没有配置文件`,
+    sub: `系统内置 ${full(catalogue.shipped)} 份视图配置，其中 ${full(catalogue.shipped_unused)} 份尚未实例化。`
+      + `另有 ${full(catalogue.compiled_in.length)} 个视图没有对应的独立配置文件。`,
   }));
   tiles.appendChild(statTile({
-    label: "长期订阅",
+    label: '订阅监听器',
     value: consumers.listeners,
-    sub: ` ${full(consumers.by_type.reduce((n, t) => n + (t.live || 0), 0))}开火； ` +
-         ` ${full(freshness.totals.states)}订阅状态`,
+    sub: `${full(consumers.by_type.reduce((n, t) => n + (t.live || 0), 0))} 个实时触发，`
+      + `${full(freshness.totals.states)} 个具有状态记录。`,
   }));
   tiles.appendChild(statTile({
     label: "数据库",
@@ -113,7 +110,7 @@ export async function render(root) {
   tiles.appendChild(statTile({
     label: "其他设备提供意见",
     value: biome.devices,
-    sub: ` ${full(biome.cross_streams)}摄取流${s(biome.cross_streams)}从其他硬件轮询 ` +
+    sub: ` ${full(biome.cross_streams)}数据采集流${s(biome.cross_streams)}从其他硬件轮询 ` +
          `所有者登录${full(biome.platforms.length)}声明的平台系列` +
          (crossViews.length ? `, and read by ${crossViews.join(', ')}` : ''),
   }));
@@ -160,7 +157,7 @@ export async function render(root) {
       meta: ` ${p.predicate}·${p.n_views}订阅视图${s(p.n_views)} `,
     })), { labelW: 200 }),
     table: tableView(
-      ['predicate', 'id', "三倍", "订阅视图", "哪些意见"],
+      ['predicate', 'id', "三倍", "订阅视图", "订阅视图"],
       consumers.predicates.map(p => [p.label, p.predicate, full(p.triples), full(p.n_views), p.views.join(', ')])),
   }));
 
@@ -181,7 +178,7 @@ export async function render(root) {
         meta: ` ${p.predicate}· 持有 0 个三元组`,
       })), { labelW: 230, unit: " 浏览次数" }),
       table: tableView(
-        ['predicate', 'id', "活排", "行", "观看次数 订阅", "哪些意见"],
+        ['predicate', 'id', "当前有效记录", "行", "订阅视图数", "订阅视图"],
         dark.map(p => [p.label, p.predicate, full(p.triples), full(p.archived), full(p.n_views), p.views.join(', ')])),
     }));
   }
@@ -238,7 +235,7 @@ export async function render(root) {
       label: t.database, value: t.n_views, meta: "视图命名它",
     })), { labelW: 260, unit: " 浏览次数" }),
     table: tableView(
-      ['view', "目标地址", "神器型", 'generation', "也在直播中"],
+      ['view', "目标地址", "产物类型", 'generation', "也发布到数据流"],
       targets.rows.map(r => [r.name, r.target, r.artifactType, r.generationType,
                              r.writeToStream ? 'yes' : 'no'])),
   }));
@@ -264,7 +261,7 @@ export async function render(root) {
     ], 'rect'),
     chart: bars(streamRows, { labelW: 230 }),
     table: tableView(
-      ['view', "神器型", "写入", 'table', "现在行"],
+      ['view', "产物类型", "写入", 'table', "当前记录数"],
       streams.map(r => [r.name, r.artifactType, r.artifactPath, r.artifactTable || '—',
                         r.local_file ? full(r.rows_now) : '—'])),
   }));
@@ -275,10 +272,10 @@ export async function render(root) {
   const pollSchedules = [...new Set(crossListeners.map(l => l.schedule))];
 
   root.appendChild(figure({
-    title: "Biome 摄取 - 以及从其他硬件到达的流",
+    title: "Biome 数据采集与配对设备的数据流",
     wide: true,
     note:
-      ` ${full(biome.streams.length)}不同的摄取流为该平台提供数据。 ` +
+      ` ${full(biome.streams.length)}不同的数据采集流为该平台提供数据。 ` +
       ` ${full(biome.cross_streams)}注册两次：一次在本地注册，一次为每个配对设备注册一次，其中 ` +
       `设备标识作为源标识符的后缀携带。计算这些后缀给出 ` +
       ` ${full(biome.devices)}与此 Mac 配对且其活动到达视图的不同设备${s(biome.devices)} ` +
@@ -300,7 +297,7 @@ export async function render(root) {
         : "仅限本地注册",
     })), { labelW: 260, unit: " 注册" }),
     table: tableView(
-      ['stream', "本地注册", "看到的", "设备", "最后搬家"],
+      ['stream', "本地注册", "看到的", "设备", "最近更新"],
       biome.streams.map(r => [r.stream, full(r.local_rows), full(r.remote_rows),
                               r.devices ? full(r.devices) : '—', day(r.last_modified)])),
   }));
@@ -366,16 +363,14 @@ export async function render(root) {
   const copyTotal = copySegments.reduce((n, c) => n + c.value, 0);
 
   root.appendChild(figure({
-    title: "同样的事实被写了多少次",
+    title: '当前图谱与派生副本各有多少记录？',
     wide: true,
-    note:
-      `实时图在人员层中保存${full(projections.live_total)}三元组 —${full(projections.stable)} ` +
-      `和${full(projections.event)}。它还保留其对象字符串的全文索引。 ` +
-      ` ${full(projections.count)}投影台中神器 ` +
-      `存储然后保存相同形状的${full(projections.total)}行 - ` +
-      `${projections.ratio ? projections.ratio.toFixed(2) : '—'}× the live graph — and ` +
-      ` ${full(projections.with_fts)}在同一对象文本上携带进一步的全文索引， ` +
-      ` ${full(projections.fts_rows)}行吧。每个副本都按自己的时间表由自己的视图刷新。`,
+    note: `当前图谱共有 ${full(projections.live_total)} 条三元组，`
+      + `稳定层有 ${full(projections.stable)} 条，日历层有 ${full(projections.event)} 条。图谱也为对象文本建立了全文索引。`
+      + `另外，${full(projections.count)} 张派生表保存了 ${full(projections.total)} 条同结构记录。`
+      + (projections.ratio == null ? '' : `派生表的记录数是当前图谱的 ${projections.ratio.toFixed(2)} 倍。`)
+      + `其中 ${full(projections.with_fts)} 张派生表也为对象文本建立了全文索引，共 ${full(projections.fts_rows)} 条索引记录。`
+      + '各派生副本由对应的视图按各自的计划更新。',
     legend: legend(copySegments.map(c => ({ label: c.label, color: c.color })), 'rect'),
     chart: stackedBar(copySegments),
     table: tableView(
@@ -391,7 +386,7 @@ export async function render(root) {
       `单独视图。${full(projections.with_fts)}在同一文本上携带自己的 *_object_fts 索引，并且是 ` +
       `彩色绘制。 ` +
       (projections.empty.length
-        ? `另有${full(projections.empty.length)}投影台${s(projections.empty.length)}存在${projections.empty.length === 1 ? 's' : ''}  ` +
+        ? `另有${full(projections.empty.length)}派生表${s(projections.empty.length)}存在${projections.empty.length === 1 ? 's' : ''}  ` +
           `具有相同的架构，并且在此设备上不保留任何内容。`
         : ''),
     legend: legend([
@@ -405,7 +400,7 @@ export async function render(root) {
       meta: `${r.subjects} 个主体 · ${r.file}`,
     })), { labelW: 250 }),
     table: tableView(
-      ["投影台", 'file', 'rows', 'subjects', "全文索引", "索引行"],
+      ["派生表", 'file', 'rows', 'subjects', "全文索引", "索引行"],
       projections.rows.concat(projections.empty).map(r => [
         r.table, r.file, full(r.rows), full(r.subjects),
         r.fts.length ? r.fts.join(', ') : '—', r.fts_rows ? full(r.fts_rows) : '—'])),
@@ -433,17 +428,13 @@ export async function render(root) {
   }));
 
   if (freshness.never.length) root.appendChild(figure({
-    title: "以及从未发射过的东西",
-    note:
-      ` ${full(never)}订阅的源时间戳恰好为零。零在这里并不为空：它呈现为 ` +
-      `2001 年 1 月 1 日（如果您允许的话），并且未过滤它的新鲜度图表报告了二十年的陈旧性 ` +
-      `从未发生过。其中${full(never)}、${full(alwaysNever)}位于“alwaysUpdate”伪源上，其中 ` +
-      `时间戳在设计上是没有意义的；其余的${full(never - alwaysNever)}均来自真实来源，并且 ` +
-      `真的从来没有见过他们动过。条形图显示受影响的${full(freshness.never.length)}视图数 ` +
-      `很冷。`,
+    title: '从未记录来源更新的订阅',
+    note: `有 ${full(never)} 个订阅的来源时间戳为零。其中 ${full(alwaysNever)} 个使用「始终更新」伪来源，`
+      + `时间戳在这个模式下没有意义。其余 ${full(never - alwaysNever)} 个订阅尚未记录来源更新。`
+      + `图表按视图统计这些订阅，共涉及 ${full(freshness.never.length)} 个视图。`,
     chart: bars(freshness.never.map(r => ({
       label: r.view_name, value: r.listeners, color: GREY, meta: typeLabels(r.source_types),
-    })), { labelW: 250, unit: " 冷" }),
+    })), { labelW: 250, unit: ' 个' }),
     table: tableView(['view', "订阅从未触发", "的源类型"],
                      freshness.never.map(r => [r.view_name, full(r.listeners), typeLabels(r.source_types)])),
   }));
@@ -461,7 +452,7 @@ export async function render(root) {
         : '') +
       `没有命名源的知识图行是对整个存储而不是一个流的订阅。`,
     table: tableView(
-      ['view', 'reads', 'source', "最后搬家", 'from a paired device'],
+      ['view', 'reads', 'source', "最近更新", 'from a paired device'],
       freshness.recent.map(r => [r.view_name, chartLabel(r.source_type), chartLabel(r.source_ref), day(r.ts),
                                  r.from_paired_device ? '是' : '—'])),
   }));
@@ -625,7 +616,7 @@ export async function render(root) {
       `${full(context.orphan_stores.length)} stores — ` +
       context.orphan_stores.map(o => `${o.store} (${o.tables})`).join(', ') + '.',
     table: tableView(
-      ["空桌", "由视图编写", "其订阅", "，其中从未发射过", "相关性模型特征命名"],
+      ["空表", "由视图编写", "其订阅", "其中从未触发的订阅", "相关性模型特征命名"],
       context.rows.map(r => [r.table, r.view || '—', full(r.listeners), full(r.listeners_never),
                              r.model_features.join(', ') || '—'])),
   }));
@@ -750,7 +741,7 @@ export async function render(root) {
       `是否已经实现。这是一张表中的整个控制平面 - 这台机器上的事物列表 ` +
       `对所有者的数据有意见。`,
     table: tableView(
-      ['view', 'generates', "神器型", "写入", 'table', 'target', 'listeners', 'schedules', "进行串流", 'materialised'],
+      ['view', 'generates', "产物类型", "写入", 'table', 'target', 'listeners', 'schedules', "发布到数据流", 'materialised'],
       catalogue.rows.map(r => [
         r.name, r.generationType, r.artifactType, r.artifactPath, r.artifactTable || '—',
         r.target || '—', full(r.listeners), r.schedules || '—',

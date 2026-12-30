@@ -255,7 +255,7 @@ export async function render(root) {
 
   if (!first.available) {
     root.appendChild(h('div', { class: 'empty' },
-      [h('span', { text: "该设备上不存在图形存储，因此无法读取社交层。" })]));
+      [h('span', { text: "找不到这台设备的知识图谱数据库，因此无法读取社交关系。" })]));
     return;
   }
 
@@ -450,7 +450,7 @@ export async function render(root) {
             + (c.scorecard_only_people ? `; ${full(c.scorecard_only_people)} of them are here only for a kinship-scorecard score. ` : '. ')
             + `iKnow 分析：${plural(c.derived_circles, 'meeting circle', "会议圈")}和 `
             + `${plural(c.chat_clusters, 'chat cluster', "聊天集群")}, clustered from overlap at `
-            + "下面的削减 - 打开任何一个和规则，它的参数和它触发的证据 "
+            + "下方各项阈值。点击一项可查看规则、参数以及触发依据 "
             + "出现在屏幕上。",
     }));
 
@@ -490,7 +490,7 @@ export async function render(root) {
       statTile({
         label: "亲属关系评分表上的人",
         value: c.scored_people,
-        sub: `；${full(c.above_closeness_cut)}等于或高于 iKnow 对${full(cuts.closeness)}的削减 `,
+        sub: `；${full(c.above_closeness_cut)}等于或高于 iKnow 对${full(cuts.closeness)}的阈值 `,
       }),
     ]));
 
@@ -1050,7 +1050,7 @@ export async function render(root) {
           + `会圈出。单人 `
           + `联动装置只需要一条链条，因此圆内的一对可以共享小于切割的部分，或者 `
           + `什么都没有。在上方开一个圆圈并配对表格标记 `
-          + `准确记录哪些行被发射以及哪些行被带入。记分卡线绘制在 `
+          + `记录哪些关系触发规则，以及哪些关系被纳入图中。记分卡线绘制在 `
           + ` ${full(cuts.closeness)}以上；两个聊天被称为相关的${full(cuts.channel_share)}共享 `
           + `参与者。最多${full(cuts.slots)}的圆圈带有一种颜色——超出这个颜色的都是灰色的。`,
     }));
@@ -1442,7 +1442,7 @@ export async function render(root) {
               + "这里的每个数字都是在请求时计算的；这些都不是数据库持有的分数。 "
               + (firedN === null ? ''
                   : allFired
-                    ? `${full(pairsTotal)}中的每一个都清除了削减，所以这里没有任何依靠 `
+                    ? `${full(pairsTotal)}中的每一个都达到了阈值，所以这里没有任何依靠 `
                       + "一条链：每个成员在门槛上方直接与其他成员相遇。 "
                       + "这是本页上圆可以具有的最强形状，但它不是 "
                       + "是普通的一款。"
@@ -1453,8 +1453,8 @@ export async function render(root) {
                       + "成对链上就做到了。"
                     : "他们中没有一个人能够晋级——这正是规则留下每个人的原因 "
                       + "这些是独立存在的，而不是加入到任何东西中。什么都没有 "
-                      + "在这里进行，因为没有发射：这些是未遂事件，并且 "
-                      + "降低上面的削减是吸引他们进来的原因。"),
+                      + "不会在图上绘制，因为没有触发任何规则：这些关系未达到条件，并且 "
+                      + "降低上方阈值后，部分关系才会被纳入图中。"),
         }));
         const cols = ['one', "其他", "的共同点", "两侧", 'overlap'];
         if (knowsFired) cols.push("晋级了吗？");
@@ -1468,9 +1468,9 @@ export async function render(root) {
             cellOf(pr.shared), cellOf(pr.union), score(pr.jaccard),
           ];
           if (knowsFired) {
-            r.push(pr.fired ? "是的——它发射了"
+            r.push(pr.fired ? "是，规则已触发"
               : carried ? "no — 由链条携带"
-                        : "不——这里没有发射任何东西，所以没有任何东西把它带进来");
+                        : "否，没有规则触发，因此未纳入图中");
           }
           r.push(cellOf(pr.examples));
           return r;
@@ -1525,16 +1525,16 @@ export async function render(root) {
               + (confs.length
                   ? (near(lo, hi)
                       ? `每一张都带着自信${score(lo)}。 `
-                      : `他们的信心从${score(lo)}到${score(hi)}。 `)
+                      : `这些记录的置信度从${score(lo)}到${score(hi)}。 `)
                   : '')
               + (srcs.length
-                  ? `在其上解码的摄取源：${srcs.join(', ')}。`
-                  : "上没有解码任何摄取源。"),
+                  ? `在其上解码的采集来源：${srcs.join(', ')}。`
+                  : "上没有解码任何采集来源。"),
         }));
         const tscroll = h('div');
         sty(tscroll, { maxHeight: '340px', overflowY: 'auto' });
         tscroll.appendChild(plainTable(
-          ['subject', 'predicate', 'object', 'confidence', "摄取源", 'asserted'],
+          ['subject', 'predicate', 'object', 'confidence', "采集来源", 'asserted'],
           triples.slice(0, TRIPLE_CAP).map(t => [
             textOf(t.subject_label), textOf(t.predicate), cellOf(t.object),
             score(t.confidence), cellOf(t.sources),
@@ -1586,7 +1586,7 @@ export async function render(root) {
             ["红色节点", "数据库作为实体持有的团体"],
             ["灰色节点", "在您隔离的组件之外"],
             ["边色", "它所在行的谓词 — 参见上面的药丸"],
-            ["虚线边", "：亲属关系评分表得分等于或高于削减"],
+            ["虚线边", "：亲属关系评分表得分等于或高于阈值"],
             ["褪色节点", "没有链接能够通过当前过滤器"],
           ]),
           h('p', { class: 'card-note',
@@ -1631,7 +1631,7 @@ export async function render(root) {
         kids.push(row('members', full(m.members)));
         kids.push(row('confidence', score(m.confidence)));
         kids.push(row('asserted', day(m.asserted)));
-        kids.push(row("摄取源", (m.sources || []).join(', ') || '—'));
+        kids.push(row("采集来源", (m.sources || []).join(', ') || '—'));
         kids.push(row('named in the store', m.named ? 'yes' : 'no'));
         kids.push(row("共享圈代币", full(m.circle_tokens)));
       } else if (node.kind === 'org') {

@@ -72,16 +72,16 @@ export async function render(root) {
 
   const noneCertain = liveLayers.filter(l => l.rows > 0 && l.certain === 0);
   const detail = [
-    ` ${full(live.certain)}现场事实${s(live.certain)}(${share(live.certain, live.rows)}) 获得最高分 ` +
-    `数据库使用；其余的位于其下方，在同一列中。较低的分数本身并不意味着推断出事实。`,
+    `当前图谱中有 ${full(live.certain)} 条记录的置信度为最高值 1.0（占 ${share(live.certain, live.rows)}）。`
+    + '其余记录使用同一个置信度字段。单凭分数低于 1.0，无法判断该记录是否来自系统推断。',
   ];
   if (noneCertain.length) {
-    detail.push(cap(`${listOf(noneCertain.map(l => l.note))} — ${full(noneCertain.reduce((n, l) => n + l.rows, 0))} of ` +
-                `这些行 —${noneCertain.length === 1 ? 'contains' : 'contain'}根本没有确定的事实。`));
+    const rows = noneCertain.reduce((total, layer) => total + layer.rows, 0);
+    detail.push(`${listOf(noneCertain.map(l => l.note))}共有 ${full(rows)} 条记录，置信度均低于 1.0。`);
   }
   root.appendChild(hero({
     value: live.uncertain,
-    label: `of ${full(live.rows)} live facts are stored below a confidence of 1.0`,
+    label: `当前图谱共 ${full(live.rows)} 条记录，上方为置信度低于 1.0 的记录数`,
     detail: detail.join(' '),
   }));
 
@@ -89,12 +89,12 @@ export async function render(root) {
   tiles.appendChild(statTile({
     label: "置信度为 1.0",
     value: live.certain,
-    sub: `${share(live.certain, live.rows)} of the live store`,
+    sub: `${share(live.certain, live.rows)}（占当前图谱记录）`,
   }));
   tiles.appendChild(statTile({
     label: '低于 1.0',
     value: live.uncertain,
-    sub: `${share(live.uncertain, live.rows)} of the live store`,
+    sub: `${share(live.uncertain, live.rows)}（占当前图谱记录）`,
   }));
   tiles.appendChild(statTile({
     label: "独特的置信值",
@@ -108,11 +108,11 @@ export async function render(root) {
     tone: 'warning',
   }));
   tiles.appendChild(statTile({
-    label: "摄取数据中看到的位",
+    label: "当前图谱中的采集来源位",
     value: sources.bits.filter(b => (b.live_rows || 0) > 0).length,
     sub: sources.phase_idle.length
       ? ` ${full(sources.phase_idle.length)}更多摄取${s(sources.phase_idle.length)}跑了，什么也没写`
-      : "每个注册的摄取都有贡献",
+      : "所有已注册的采集流程都写入了记录",
   }));
   root.appendChild(tiles);
 
@@ -150,16 +150,14 @@ export async function render(root) {
   if (tail.length) {
     const threes = tail.filter(r => r.rows === 3);
     const others = tail.filter(r => r.rows !== 3);
-    const tailNote =
-      `相同的行，按自己的比例。削减是明示的而不是肉眼可见的：每项储值都包含在 ` +
-      `1%的层。数据库没有说明这些值是如何产生的。 ` +
-      `如果每个值都来自写为三个方面的一个语句，则它将以三个为一组到达。 ` +
-      `Measured here, ${full(threes.length)} of ${full(tail.length)} value${s(tail.length)} do exactly that` +
-      (others.length
-        ? `, and ${full(others.length)} do not — ${listOf(others.map(r => `${conf(r.confidence)} carries ${full(r.rows)}`))}.`
-        : `, with no exception.`);
+    const tailNote = '这里单独展示占该层记录数不到 1% 的置信度取值。'
+      + '如果某个置信度恰好来自拆成三个字段的一条陈述，它会对应三条记录。'
+      + `在 ${full(tail.length)} 个低频取值中，有 ${full(threes.length)} 个恰好对应三条记录。`
+      + (others.length
+        ? `其余取值为：${listOf(others.map(r => `${conf(r.confidence)} 对应 ${full(r.rows)} 条`))}。`
+        : '');
     root.appendChild(figure({
-      title: "细尾，有自己的规模",
+      title: '少见的置信度取值',
       note: tailNote,
       chart: bars(tail.map(r => ({
         label: conf(r.confidence),
@@ -177,19 +175,19 @@ export async function render(root) {
 
   const segs = bands.bands.map((b, i) => ({ label: b.label, value: b.live, color: SERIES(i) }));
   root.appendChild(figure({
-    title: "确定与不确定，跨越直播店",
+    title: "当前图谱的置信度分布",
     note: `这四组是波段，而不是存储的值 - 上图是精确的分布。 ` +
           cap(`${liveLayers.map(l => ` ${l.note}持有${full(l.rows)}行${s(l.rows)}超过${full(l.distinct_values)}  ` +
             `独特值${s(l.distinct_values)} `).join('; ')}. `) +
           (archivedRows
-            ? `${full(archivedRows)}缩回的行不包含在这些总数中；每个人仍然带着分数 ` +
+            ? `${full(archivedRows)}已撤回记录不包含在这些总数中；每个人仍然带着分数 ` +
               `已于当天撤回该事实，而${archivedCertain === 0 ? "没有一个是确定的" :
                ` ${full(archivedCertain)}其中确定`}。`
             : ''),
     legend: legend(segs.map(x => ({ label: x.label, color: x.color })), 'rect'),
     chart: stackedBar(segs),
     table: tableView(
-      ['layer', "它容纳了什么", 'rows', 'at 1.0', '低于 1.0', "独特的价值观", 'lowest', 'highest'],
+      ['layer', "它容纳了什么", 'rows', 'at 1.0', '低于 1.0', "不同值的数量", 'lowest', 'highest'],
       layers.map(l => [l.label, l.note, full(l.rows), full(l.certain), full(l.uncertain),
                        full(l.distinct_values), conf(l.min), conf(l.max)]),
     ),
@@ -246,7 +244,7 @@ export async function render(root) {
       meta: ` ${full(r.person_rows)}上一个人 ·${conf(r.min_conf)}至${conf(r.max_conf)} `,
     })), { labelW: 210 }),
     table: tableView(
-      ['predicate', "它的主张是什么", 'rows', 'entities', "左右划人", 'people', 'lowest', 'highest', "独特的价值观"],
+      ['predicate', "它的主张是什么", 'rows', 'entities', "左右划人", 'people', 'lowest', 'highest', "不同值的数量"],
       uncertain_by_pred.map(r => [r.predicate, r.label, full(r.rows), full(r.entities), full(r.person_rows),
                                   full(r.person_entities), conf(r.min_conf), conf(r.max_conf), full(r.distinct_values)]),
     ),
@@ -270,11 +268,11 @@ export async function render(root) {
       note: `${full(split.rows.length)} predicate${s(split.rows.length)} in ${stable.note} appear at the top score AND ` +
             `在其下方，位于不同的行上（表的键保留对单行的任何一项声明）。 ` +
             `${full(split.one_side_only)} of the layer's ${full(split.predicates)} predicates stay on one side. ` +
-            `单元格显示每个谓词的行在每个带中所占的份额；该表给出了计数。唯有信心 ` +
+            `单元格显示每个谓词的行在每个带中所占的份额；该表给出了计数。唯有置信度 ` +
             `没有说明给定的“相同”或“名称”行是否被复制或得出结论。`,
       chart: heatmap(cells, rowNames, colNames, { labelW: 200, cellH: 26, unit: "% of this predicate's rows" }),
       table: tableView(
-        ['predicate', "它的主张是什么", 'at 1.0', '低于 1.0', 'entities', "独特的价值观"],
+        ['predicate', "它的主张是什么", 'at 1.0', '低于 1.0', 'entities', "不同值的数量"],
         split.rows.map(r => [r.predicate, r.label, full(r.certain), full(r.uncertain),
                              full(r.entities), full(r.distinct_values)]),
       ),
@@ -294,11 +292,11 @@ export async function render(root) {
   root.appendChild(figure({
     title: "每个事实来自哪里，从位掩码中解码",
     wide: true,
-    note: `编写此存储的${sources.bits.length}摄取源${s(sources.bits.length)}，从 ` +
+    note: `编写此存储的${sources.bits.length}采集来源${s(sources.bits.length)}，从 ` +
           `\`sources\` column. That column is a bitmask, not an id: ${full(sources.multi_bit_values)} of the ` +
-          ` ${full(sources.values.length)}观察到的不同值设置了多个位，因为多个摄取已断言 ` +
+          ` ${full(sources.values.length)}观察到的不同值设置了多个位，因为多个采集来源写入了同一条记录 ` +
           `同样的事实。${full(multiBitRows)}实时行就是这样，并且每个原始列文件上都有一个 GROUP BY ` +
-          `的组合编号根本没有命名任何摄取 - 因此它们从每次摄取总数中消失 ` +
+          `的组合编号根本没有命名任何摄取 - 因此它们从各采集来源的合计中消失 ` +
           `一次，${full(undercount)}属性丢失` +
           (worstBit ? `, ${full(worstBit.undercount)} of them from ${worstBit.name} alone` : '') + `. ` +
           `测试位下方的条形图相反，因此由多个摄取断言的事实在每个位置下计数一次，并且 ` +
@@ -313,7 +311,7 @@ export async function render(root) {
       meta: ` ${full(b.entities)}实体${b.entities === 1 ? 'y' : 'ies'}· 位${b.bit} `,
     })), { labelW: 200 }),
     table: tableView(
-      ["摄取源", 'bit', 'mask', "摄取 ID", ...layers.map(l => l.label),
+      ["采集来源", 'bit', 'mask', "采集流程 ID", ...layers.map(l => l.label),
        'entities', "原始 GROUP BY 会说", "会错过的行"],
       sources.bits.map(b => [b.name, b.bit, b.mask, b.phase_source, ...layers.map(l => full(b[l.table])),
                              full(b.entities), full(b.naive_rows), full(b.undercount)]),
@@ -329,7 +327,7 @@ export async function render(root) {
       wide: true,
       note: `此数据副本中没有提供任何资源来命名这些位，因此必须获得上面的映射。两个独立的 ` +
             `测试，都刚刚针对该数据库运行。第一：在每行恰好设置一位的情况下，查看哪一个 ` +
-            `出处命名空间 — 如果一个位是一次摄取，则它应该始终是相同的。 ` +
+            `来源命名空间。如果每个位只对应一次采集，命名空间应一致。 ` +
             `${full(exclusive.length)} of ${full(proof.length)} bits cite exactly one namespace and nothing else. ` +
             `第二：计算存储中任何位置携带该名称空间的每一行，并将其与具有该名称空间的每一行进行比较 ` +
             `bit set — ${full(agreeing.length)} of ${full(proof.length)} match exactly.`,
@@ -339,7 +337,7 @@ export async function render(root) {
         meta: `引用${p.namespace || 'nothing'}·${full(p.namespaces)}命名空间${s(p.namespaces)}可见`,
       })), { labelW: 200 }),
       table: tableView(
-        ["摄取源", 'bit', "来源命名空间", "命名空间",
+        ["采集来源", 'bit', "来源命名空间", "命名空间",
          "单位行", "行", "行与该位", "计数一致"],
         proof.map(p => [p.name, p.bit, p.namespace || '—', full(p.namespaces), full(p.single_bit_rows),
                         full(p.namespace_rows), full(p.bit_rows), p.agrees ? 'yes' : 'no']),
@@ -349,16 +347,16 @@ export async function render(root) {
 
   if (sources.phase_idle.length) {
     root.appendChild(figure({
-      title: "运行但未贡献任何内容的摄取",
-      note: ` ${full(sources.phase_total)}摄取源${s(sources.phase_total)}已在构建状态中注册 ` +
+      title: "运行后未写入记录的采集流程",
+      note: ` ${full(sources.phase_total)}采集来源${s(sources.phase_total)}已在构建状态中注册 ` +
             `表和${full(sources.bits.filter(b => (b.live_rows || 0) > 0).length)}位出现在数据中。另一个 ` +
             ` ${full(sources.phase_idle.length)}在该设备上完成，没有三元组。 ` +
             (sources.phase_statuses.length === 1
-              ? `每个注册的摄取都会报告相同的终端状态（${String(sources.phase_statuses[0])}），因此此快照无法告诉您其他状态 `
-              : `注册的摄取报告${full(sources.phase_statuses.length)}终端状态（${sources.phase_statuses.map(String).join(', ')}）；此快照无法告诉您每个状态 `) +
+              ? `每个已注册的采集流程都报告相同的终端状态（${String(sources.phase_statuses[0])}），因此此快照无法告诉您其他状态 `
+              : `已注册的采集流程报告${full(sources.phase_statuses.length)}终端状态（${sources.phase_statuses.map(String).join(', ')}）；此快照无法告诉您每个状态 `) +
             `值的含义。`,
       chart: tableView(
-        ["摄取 ID", "隐含位掩码", "报告状态", ...liveLayers.map(l => l.note)],
+        ["采集流程 ID", "隐含位掩码", "报告状态", ...liveLayers.map(l => l.note)],
         sources.phase_idle.map(r => [r.source, r.mask, r.status,
                                      ...liveLayers.map(l => full(l.table === 'stable_graph' ? r.stable_rows : r.event_rows))]),
       ),
@@ -381,19 +379,19 @@ export async function render(root) {
           (oneValue.length ? ` —${listOf(oneValue.map(b => b.name))}永远不会达到${oneValue.length === 1 ? 'es' : ''} ` +
             `完全是第二个值` : '') +
           `. Taking each confidence value and guessing the ingest that wrote most of its rows places ` +
-          ` ${full(conf_source.rule_hits)}${full(conf_source.rule_rows)}活排 ` +
+          ` ${full(conf_source.rule_hits)}${full(conf_source.rule_rows)}当前有效记录 ` +
           `(${share(conf_source.rule_hits, conf_source.rule_rows)}) correctly` +
           (conf_source.deterministic_layers.length
             ? `, and in ${full(conf_source.deterministic_layers.length)} of the ${full(layers.length)} layers — ` +
               ` ${listOf(conf_source.deterministic_layers.map(l => l.note || l.label))}— 映射是准确的： ` +
               ` ${full(conf_source.deterministic_layers.reduce((n, l) => n + l.rows, 0))}没有置信值的行 ` +
-              `曾经由两个摄取共享。`
+              `由两个采集来源共同使用。`
             : `.`) +
           ` 因此，这个数字可以很好地代表事实进入图表的位置，但不能很好地代表事实的真实可能性。`,
     chart: heatmap(srcCells, conf_source.sources, bands.spec.map(b => b.short),
                    { labelW: 200, cellH: 26, unit: "% of this ingest's live rows" }),
     table: tableView(
-      ["置信值", "活排", "摄取其中大部分", "行与该摄取", 'share'],
+      ["置信值", "当前有效记录", "摄取其中大部分", "行与该摄取", 'share'],
       conf_source.dominant.map(r => [conf(r.confidence), full(r.rows), r.source || '—',
                                      full(r.source_rows), share(r.source_rows, r.rows)]),
     ),
@@ -458,10 +456,8 @@ export async function render(root) {
   /* ---- 11. the missing column ---- */
 
   root.appendChild(callout(
-    "排无什么",
-    `整行是${listOf(dossier.derivation_columns)}—${full(dossier.derivation_columns.length)}列，而不是 ` +
-    `其中之一记录了推导过程。摄取事实的“来源”名称，这是最接近的东西 ` +
-    `答案可用，但摄取并不是出处：从照片到达的人脸簇已经是一台机器 ` +
-    `结论，来自联系人的姓名可能完全是由其他人输入的。行上没有列 ` +
-    `记录是否有人确认。`));
+    '图谱没有记录哪些推断信息？',
+    `记录中的 ${full(dossier.derivation_columns.length)} 列包括 ${listOf(dossier.derivation_columns)}。`
+    + '这些列可以提供来源线索，但无法说明系统如何得出结论，或是否有人确认过。'
+    + '例如，照片中的人脸簇已经由照片应用分析得出，通讯录中的姓名也可能由其他人录入。'));
 }

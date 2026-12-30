@@ -627,7 +627,7 @@ function graphCard(social, F, why, wd) {
       if (members.length) panel.appendChild(kv('named', members.join(', ')));
       panel.appendChild(kv('confidence', score(m.confidence)));
       panel.appendChild(kv('asserted', day(m.asserted)));
-      panel.appendChild(kv("摄取源", (m.sources || []).join(', ') || '—'));
+      panel.appendChild(kv("采集来源", (m.sources || []).join(', ') || '—'));
     } else if (node.kind === 'org') {
       panel.appendChild(kv('class', m.class || '—'));
       panel.appendChild(kv("人", full(m.employees_here)));
@@ -682,7 +682,7 @@ function graphCard(social, F, why, wd) {
   function archivedDetail(node, m, id) {
     const tags = h('div', { class: 'viz-legend' });
     tags.appendChild(h('span', { class: node.state === 'gone' ? 'pill pill-critical' : 'pill',
-      text: node.state === 'gone' ? "当前图谱中没有剩余行" : "现场直播，不在本图上" }));
+      text: node.state === 'gone' ? "当前图谱中没有剩余行" : "仍在当前图谱中，但未绘制在此" }));
     if (m.class) tags.appendChild(h('span', { class: 'pill', text: m.class }));
     panel.appendChild(tags);
     if (m.named === 'archive') panel.appendChild(kv('named', "按其撤回的行"));
@@ -893,7 +893,7 @@ function familyCard(kin, social, F, why) {
           tag: plural(gm.members, 'member', 'members'),
           value: has(gm.confidence) ? `confidence ${score(gm.confidence)}` : null,
           sub: (members.length ? members.join(', ') + ' · ' : '')
-             + (srcs.length ? `由${srcs.join(' + ')}断言 ` : "未解码摄取源"),
+             + (srcs.length ? `由${srcs.join(' + ')}断言 ` : "采集来源未识别"),
         }));
       }
     }
@@ -1167,7 +1167,7 @@ export async function render(root) {
 
   const social = (d.social && d.social.available !== false) ? d.social : null;
   const F = social ? derive(social, d.kinship || null) : null;
-  const socialWhy = d.social && !social ? "图形存储不存在" : why.social;
+  const socialWhy = d.social && !social ? "找不到知识图谱数据库" : why.social;
 
   root.appendChild(graphCard(social, F, socialWhy, d['retractions/graph'] || null));
   root.appendChild(facesCard(d['faces/top'] || null, why['faces/top']));

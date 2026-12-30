@@ -72,15 +72,15 @@ const FATE_COLOUR = {
 /** The graph card, or one line saying why it cannot be drawn. */
 function graphSection(wdGot, socialGot) {
   if (wdGot.status !== 'fulfilled' || wdGot.value.available === false) {
-    const why = wdGot.status === 'fulfilled' ? "图形存储不存在"
+    const why = wdGot.status === 'fulfilled' ? "找不到知识图谱数据库"
       : String((wdGot.reason && wdGot.reason.message) || wdGot.reason);
-    return tableCard("撤回的链接，绘制", null,
+    return tableCard("已撤回链接", null,
       h('div', { class: 'empty', text: `无法在此设备上读取它们 -${why}。` }), true);
   }
   const social = socialGot.status === 'fulfilled' && socialGot.value.available !== false
     ? socialGot.value : null;
   const socialWhy = socialGot.status === 'fulfilled'
-    ? (social ? null : "图形存储不存在")
+    ? (social ? null : "找不到知识图谱数据库")
     : String((socialGot.reason && socialGot.reason.message) || socialGot.reason);
   graph = withdrawnGraph(wdGot.value, social, socialWhy);
   return graph.card;
@@ -294,9 +294,9 @@ export async function render(root) {
   const fateBars = [];
   for (const f of entity_fate) {
     fateBars.push({ label: clip(`${chartLabel(f.label)} · 已修改`, 30), value: f.survived, color: survivedColour,
-                    meta: ` ${full(f.survived_rows)}缩回${rowWord(f.survived_rows)} ` });
+                    meta: ` ${full(f.survived_rows)} 条已撤回记录 ` });
     fateBars.push({ label: clip(`${chartLabel(f.label)} · 已消失`, 30), value: f.vanished, color: goneColour,
-                    meta: ` ${full(f.vanished_rows)}缩回${rowWord(f.vanished_rows)} ` });
+                    meta: ` ${full(f.vanished_rows)} 条已撤回记录 ` });
   }
 
   root.appendChild(figure({
@@ -312,7 +312,7 @@ export async function render(root) {
     ], 'rect'),
     chart: bars(fateBars, { labelW: 210, rowH: 32 }),
     table: tableView(
-      ['layer', "实体", "还活着", 'gone', "行", "消失实体上的行"],
+      ['layer', "实体", "仍在当前图谱中", 'gone', "行", "消失实体上的行"],
       entity_fate.map(f => [chartLabel(f.label), full(f.entities), full(f.survived), full(f.vanished),
                             full(f.survived_rows), full(f.vanished_rows)])),
   }));
@@ -337,7 +337,7 @@ export async function render(root) {
             carried.cells.filter(c => c.row === x.label).map(c => c.col).join(', '),
     })), { labelW: 190 }),
     table: tableView(
-      ["摄取源", "源位掩码", 'rows', 'entities', "置信值"],
+      ["采集来源", "源位掩码", 'rows', 'entities', "置信值"],
       carried.sources.map(x => [
         chartLabel(x.label), String(x.mask), full(x.rows), full(x.entities),
         carried.cells.filter(c => c.row === x.label).map(c => `${c.col} (${full(c.value)})`).join(', '),
@@ -350,7 +350,7 @@ export async function render(root) {
   const missingNs = sameas.live_namespaces.filter(n => !retractedNs.includes(n.ns));
 
   root.appendChild(figure({
-    title: `缩回的“${chartLabel(sameas.label)}”链接`,
+    title: `已撤回的「${chartLabel(sameas.label)}」链接`,
     wide: true,
     note: ` ${full(sameas.rows)}撤回${rowWord(sameas.rows)}上的${sameas.predicate}“${chartLabel(sameas.label)}”， ` +
           `谓词。它们涵盖了${full(sameas.tokens)}不同的 ` +
@@ -381,12 +381,12 @@ export async function render(root) {
   }));
 
   root.appendChild(tableCard(
-    "“与”点相同的地方，活着和缩回",
+    "「同一对象」链接的去向：当前有效与已撤回",
     `活动层在${full(sameas.live_namespaces.length)}命名空间中使用此谓词 — 联系人卡片、面部 ` +
     `集群、安装的应用程序、日历记录。收回套使用${full(sameas.namespaces.length)}； ` +
     `表对它们进行了比较。`,
     tableView(
-      ['namespace', "它的名字是什么", "活排", "缩回行", "撤回记录"],
+      ['namespace', "它的名字是什么", "当前有效记录", "已撤回记录", "撤回记录"],
       sameas.live_namespaces.map(n => {
         const r = sameas.namespaces.find(x => x.ns === n.ns);
         return [n.ns, n.note, full(n.rows), full(r ? r.rows : 0), full(r ? r.tokens : 0)];
@@ -406,7 +406,7 @@ export async function render(root) {
     `参与者将决议链接到${full(core.people)}不同的人，其中${full(core.named_people)}仍然是 ` +
     `实时图中的命名实体。该表中的每一行都已列出 - 没有任何上限。`,
     tableView(
-      ['layer', 'kind', "姓名或头衔", 'scheduled', "缩回行", 'predicates',
+      ['layer', 'kind', "姓名或头衔", 'scheduled', "已撤回记录", 'predicates',
        'participants', 'descriptions', 'links', 'dial-ins', "邮件通信标识符"],
       gone.map(e => [
         layerOf(e.layer), e.class_label || 'untyped', e.name || "撤回行上无名称",
@@ -420,7 +420,7 @@ export async function render(root) {
     `撤回事实会向过期表添加一行，并且两个过期表都没有主键。那不 ` +
     `表示所有已删除的内容仍然在此文件中：${full(win.gap_hours)}在最旧的行留下之前几个小时，a ` +
     `修剪丢弃了之前的所有内容，而剩下的${pct(fate.churn, win.rows)}共享一个主题和一个 ` +
-    `场上有活排。图表撤回的内容及其置信度和来源将被保留，直到下一次修剪。 ` +
+    `场上有当前有效记录。图表撤回的内容及其置信度和来源将被保留，直到下一次修剪。 ` +
     `现在包括不再出现在当前图谱中的${full(core.entities)}实体。`,
     'warning'));
 

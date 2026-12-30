@@ -109,7 +109,7 @@ function factCard(f) {
 
   const foot = h('div', { class: 'muted' });
   foot.style.marginTop = '6px';
-  foot.appendChild(h('span', { text: `信心${full(f.confidence)} ` }));
+  foot.appendChild(h('span', { text: `置信度${full(f.confidence)} ` }));
   if (f.sources.length) foot.appendChild(h('span', { text: ' · ' + f.sources.join(', ') }));
   if (f.timestamp) foot.appendChild(h('span', { text: ' · written ' + day(f.timestamp) }));
   box.appendChild(foot);
@@ -182,7 +182,7 @@ async function openPerson(id) {
       d.referrer_summary.map(r => [r.label, r.layer, full(r.edges)]),
     ));
     if (d.expired_references) {
-      body.appendChild(note(` ${d.expired_references}进一步的参考位于缩回层中。`));
+      body.appendChild(note(` ${d.expired_references}进一步的参考位于撤回记录层中。`));
     }
   }
 
@@ -393,7 +393,7 @@ export async function render(root) {
     legend: legend(cSeg.map(s => ({ label: s.label, color: s.color })), 'rect'),
     chart: stackedBar(cSeg),
     table: tableView(
-      ["值表", "独特的价值观", 'resolved', 'rate', "加入路径"],
+      ["值表", "不同值的数量", 'resolved', 'rate', "加入路径"],
       contacts.forms.map(f => [f.form, full(f.values), full(f.matched), pct(f.matched, f.values),
                                f.paths.map(p => `${p.path} (${full(p.values)})`).join(', ') || '—']),
     ),

@@ -244,11 +244,11 @@ export async function render(root) {
     wide: true,
     title: pops.length > 1
       ? `这不是一个日历：${pops.length}将写入写入其中`
-      : "一次摄取写入这一层",
+      : "这一层只有一个采集来源",
     note: (pops.length > 1
-        ? ` ${pops.length}将写入摄取到该层中，并且它们共享${overlap}事件${overlap === 1 ? '' : 's'}， `
+        ? ` ${pops.length} 个采集来源写入这一层，共有 ${overlap} 个重叠日程， `
           + `通过交叉主题集来测量。`
-        : `一次摄取写入这一层。`)
+        : `这一层只有一个采集来源。`)
       + (splitByKind
         ? ` One承载每位与会者和组织者，无描述文字；另一个承载着所有 `
           + `描述文本且没有与会者。所以这家店里的会议没有两者兼而有之。`
@@ -427,7 +427,7 @@ export async function render(root) {
   const ven = d.venues;
   const venKinds = [
     { key: 'place', label: "命名一个地方" },
-    { key: 'url', label: "是裸连接链接" },
+    { key: 'url', label: "包含直接入会链接" },
     { key: 'url_inside', label: "里面埋了一个链接" },
   ].filter(k => ven.kinds[k.key] > 0);
   const physical = ven.ranked.filter(r => r.kind === 'place').slice(0, cap);

@@ -301,14 +301,14 @@ function sectionIdentifier(d, an) {
           + `标签声明。这里的每一个方面都由 `
           + `${(st.facets[0] && st.facets[0].sources.join(', ')) || "未命名来源"} at a `
           + `${conf(st.facets[0] && st.facets[0].confidence_lo)}的置信度，每个都相同 `
-          + `行 - 所以信心在这里没有任何区别。相同的标识符也被写入两次 `
+          + `行 - 所以置信度在这里没有任何区别。相同的标识符也被写入两次 `
           + `更多关于同一主题的内容，位于“${d.namespace.predicate_label}”和下 `
           + `"${d.namespace.identifier_label}". `
           + (layerRows.length === 1
-              ? `所有这些都位于${layerRows[0].layer}层中，并且没有一个位于缩回层中。`
+              ? `所有这些都位于${layerRows[0].layer}层中，并且没有一个位于撤回记录层中。`
               : ` ${full(retracted)}是回缩层。`),
       chart: bars(facetRows, { width: 760, labelW: 170, rowH: 32, unit: " 独特" }),
-      table: tableView(['facet', 'label', 'rows', "独特的价值观", 'subjects', 'confidence', "摄取源"],
+      table: tableView(['facet', 'label', 'rows', "不同值的数量", 'subjects', 'confidence', "采集来源"],
         st.facets.map(x => [x.facet, x.label || '—', full(x.n), full(x.distinct_objects),
                             full(x.subjects), conf(x.confidence_lo),
                             x.sources.join(', ') || '—'])),
@@ -824,12 +824,10 @@ function sectionBiometrics(b) {
   box.appendChild(wideGrid(
     figure({
       wide: true,
-      title: "面部分析器被要求对每张脸做出什么决定",
-      note: `Photos 在每个检测到的数据上声明${full(present.length)}软生物识别属性 `
-          + `脸部 — 表观年龄、表观性别、表观种族、肤色、头发、面部 `
-          + `头发、眼镜、头饰、目光、表情、姿势。酒吧是有多少 `
-          + ` ${full(b.face_rows)}存储的面带有计算值；零是这个模式的 `
-          + `"not computed" sentinel, so a bar at zero means the column was never filled in at all. `
+      title: '照片应用记录了哪些人脸分析属性？',
+      note: `照片数据库为检测到的人脸定义了 ${full(present.length)} 项外观属性，`
+          + `例如估计的年龄、性别、族裔、肤色，以及头发、眼镜、头饰、视线、表情和姿势。`
+          + `柱形图显示 ${full(b.face_rows)} 条人脸记录中，每项属性有多少条已计算。数据库用零表示未计算。`
           + (b.block
               ? (b.block.any + b.block.none === b.face_rows
                 ? `${full(live.length)}活动柱完全一起移动： `
@@ -910,7 +908,7 @@ function sectionGeography(g) {
              + (c.distinct === 1 && c.lo !== null ? ` （每行读取${full(c.lo)}）` : '')
              + (c.nulls === g.assets ? " · 每行都为 null" : ''),
       }))),
-      table: tableView(['column', "独特的价值观", 'minimum', 'maximum', 'nulls'],
+      table: tableView(['column', "不同值的数量", 'minimum', 'maximum', 'nulls'],
         g.columns.map(c => [c.column, full(c.distinct),
                             c.lo === null ? '—' : full(c.lo),
                             c.hi === null ? '—' : full(c.hi), full(c.nulls)])),
@@ -1077,7 +1075,7 @@ function sectionScenes(sc) {
     figure({
       wide: true,
       title: `覆盖大部分库的场景类，置信度为${conf(sc.threshold)}及以上`,
-      note: ` ${full(sc.classifications)}场景分类位于这个库中，意味着信心 `
+      note: ` ${full(sc.classifications)}场景分类位于这个库中，意味着置信度 `
           + ` ${conf(sc.mean_confidence)}— 所以未阈值的图表是噪音，这个被剪掉了 `
           + `在${conf(sc.threshold)}。分类表与照片没有直接链接： `
           + `它指向分析属性行，该行指向资产。采取短 `
@@ -1093,7 +1091,7 @@ function sectionScenes(sc) {
       ]),
       chart: bars(rows.concat(sentinels), { width: 1120, labelW: 160, rowH: 26,
                                             valueFmt: counted('photograph', 'photographs') }),
-      table: tableView(["场景代码", "分类型", 'photographs', 'classifications', "表示信心", 'kind'],
+      table: tableView(["场景代码", "分类型", 'photographs', 'classifications', "平均置信度", 'kind'],
         sc.top.concat(sc.sentinels).map(t => [full(t.scene), full(t.kind), full(t.assets),
                                               full(t.n), conf(t.conf),
                                               t.sentinel ? "派生/哨兵" : 'scene'])),
